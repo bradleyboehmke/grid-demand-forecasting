@@ -2,7 +2,7 @@
 
 Each day at the issue time, this system forecasts every target hour of the next target day's electricity demand for six U.S. grid operators. Once the actuals arrive, it scores each forecast against them and against the operator forecast. It is the reference system for the [Designing ML Systems path](https://github.com/bradleyboehmke/ds-ai-field-guide) and BANA 7075. Terms like *operator*, *issue time* and *champion* are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
-> **Status:** being built. This branch is the repository scaffold. Data, the level-0 notebooks and the pipeline arrive in later steps ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
+> **Status: level 0.** The manual notebooks, a saved model file and a serving script. The pipeline (level 1) and level 2 arrive in later steps ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
 
 ## Maturity levels
 
@@ -14,9 +14,56 @@ The system is built in the order of Google's MLOps maturity levels, and each lev
 | `level-1-pipeline` | An automated pipeline that runs on a schedule, with validation, a registry and monitoring. |
 | `main` (level 2) | Tests and CI/CD, a container, an API and an app. Retraining produces candidates, and a person approves each promotion. |
 
+## Level 0: manual
+
+A person runs four notebooks in order, saves the model file, and runs a script that loads it and forecasts. Nothing is scheduled, validated, tracked or gated. Each later level fixes one of those.
+
+| Step | Where | What it does |
+|---|---|---|
+| Ingest | [`notebooks/01_ingest.ipynb`](notebooks/01_ingest.ipynb) | Reads the snapshot, shows the raw mess, and builds one tidy table keyed by operator and UTC hour |
+| Explore | [`notebooks/02_explore.ipynb`](notebooks/02_explore.ipynb) | Demand over time, temperature against demand, and how good each operator forecast is |
+| Train | [`notebooks/03_train.ipynb`](notebooks/03_train.ipynb) | Trains one LightGBM model for all operators with the fixed settings in [`config/model.yaml`](config/model.yaml), explains it with SHAP, and saves `models/level0_lightgbm.txt` |
+| Evaluate | [`notebooks/04_evaluate.ipynb`](notebooks/04_evaluate.ipynb) | Scores the saved model on the snapshot's last six weeks against the naive forecast and each operator forecast |
+| Serve | [`scripts/serve.py`](scripts/serve.py) | Loads the saved model file and forecasts every target hour of one target day |
+
+**The forecast.** At the issue time, 13:00 US Eastern, forecast every target hour of the next target day in each operator's local time. The features use demand from 48 hours or more before each target hour (including the same local hour a week earlier, the naive forecast), the weather forecast made 48 hours before it, and the calendar ([`src/grid_forecast/features.py`](src/grid_forecast/features.py)). Training and serving build features with the same code.
+
+**Holdout MAPE (%)**, 2026-10-20 to 2026-11-30, from the snapshot alone, every forecast scored on the same hours:
+
+| Operator | Model forecast | Naive forecast | Operator forecast |
+|---|---|---|---|
+| ERCOT | 3.3 | 7.0 | 1.1 |
+| PJM | 3.3 | 4.2 | 3.0 |
+| PSCO | 5.7 | 7.2 | 22.0 |
+| NEVP | 3.9 | 4.8 | 17.8 |
+| CAISO | 3.6 | 5.7 | 9.3 |
+| SRP | 30.0 | 32.0 | 32.7 |
+
+The model beats the naive forecast everywhere, and beats the operator forecasts of PSCO, NEVP and CAISO. It doesn't beat ERCOT's or PJM's. Everything misses SRP, whose reported demand stopped matching its forecast in 2026.
+
+**Forecast a day.** The snapshot's last day works with no download:
+
+```bash
+uv run python scripts/serve.py --target-day 2026-11-30
+```
+
+For tomorrow, fetch recent demand and the weather forecast first:
+
+```bash
+uv run python -m grid_forecast.refresh
+```
+
+```bash
+uv run python scripts/serve.py
+```
+
+The serving script exists only at level 0. Level 1 replaces it with a scheduled pipeline, so it survives in the `level-0-manual` tag.
+
+**What level 0 leaves to a person:** checking the data before training, recording which data and settings made the model file, deciding whether it is good enough to replace the last one, and running everything each day.
+
 ## Get started
 
-**Colab:** open a notebook from `notebooks/` and run its install cell, which uses `requirements.txt`.
+**Colab:** open a notebook from [`notebooks/`](notebooks/README.md) and run it top to bottom. Its first cell clones the repository and installs `requirements.txt`.
 
 **Codespaces or a local devcontainer:** open the repository in a Codespace. The devcontainer installs everything from `uv.lock` and forwards ports 5000 (MLflow), 8000 (FastAPI) and 8501 (Streamlit).
 
@@ -37,6 +84,8 @@ uv run pytest
 | `src/grid_forecast/` | The pipeline code |
 | `notebooks/` | Notebooks, the Colab entry point |
 | `config/` | Operators, thresholds and model parameters: what labs change |
+| `models/` | The level-0 model file, saved by the train notebook |
+| `scripts/` | The level-0 serving script and the weather-point check |
 | `data/` | The committed snapshot (`data/snapshot/`) |
 | `tests/` | pytest tests |
 | `docs/` | Model card, design document, architecture diagrams and ADRs |
