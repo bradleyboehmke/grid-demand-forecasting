@@ -33,16 +33,31 @@ def demand(start: date, end: date, cache_dir: Path | None = None) -> pd.DataFram
     return eia930.within(pd.concat(frames, ignore_index=True), start, end)
 
 
-def weather(kind: str, start: date, end: date) -> pd.DataFrame:
-    """Hourly weather in UTC. Runs a day past end, so it covers end's last local hours."""
+def weather(kind: str, start: date, end: date, cache_dir: Path | None = None) -> pd.DataFrame:
+    """Hourly weather in UTC. Runs a day past end, so it covers end's last local hours.
+
+    With cache_dir, each operator's download is kept there, so a run stopped by
+    Open-Meteo's daily limit resumes where it stopped.
+    """
     end = end + timedelta(days=1)
-    frames = [open_meteo.fetch(kind, o.name, o.weather_point, start, end) for o in config.operators()]
+    frames = []
+    for o in config.operators():
+        cached = cache_dir / f"{kind}_{o.name}_{start}_{end}.parquet" if cache_dir else None
+        if cached is not None and cached.exists():
+            frames.append(pd.read_parquet(cached))
+            continue
+        df = open_meteo.fetch(kind, o.name, o.weather_point, start, end)
+        if cached is not None:
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            df.to_parquet(cached, index=False)
+        frames.append(df)
     return pd.concat(frames, ignore_index=True)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--eia-cache", type=Path, help="folder holding already-downloaded EIA-930 files")
+    parser.add_argument("--weather-cache", type=Path, help="folder to keep each operator's weather download in")
     parser.add_argument("--only", choices=["demand", "weather"])
     args = parser.parse_args()
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
@@ -50,7 +65,7 @@ def main() -> None:
         demand(DEMAND_START, END, args.eia_cache).to_parquet(SNAPSHOT_DIR / DEMAND_FILE, index=False)
     if args.only in (None, "weather"):
         for kind, name in WEATHER_FILES.items():
-            weather(kind, WEATHER_START, END).to_parquet(SNAPSHOT_DIR / name, index=False)
+            weather(kind, WEATHER_START, END, args.weather_cache).to_parquet(SNAPSHOT_DIR / name, index=False)
 
 
 if __name__ == "__main__":
