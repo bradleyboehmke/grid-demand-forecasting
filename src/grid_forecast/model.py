@@ -14,7 +14,9 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from grid_forecast import config, features
+from grid_forecast import config, features, open_meteo
+
+MODEL_FILE = config.CONFIG_DIR.parent / "models" / "level0_lightgbm.txt"  # where a person saves it at level 0
 
 
 def settings(path: Path = config.CONFIG_DIR / "model.yaml") -> dict:
@@ -28,11 +30,11 @@ def split(rows: pd.DataFrame, holdout_days: int) -> tuple[pd.DataFrame, pd.DataF
     return rows.loc[~held], rows.loc[held]
 
 
-def train(rows: pd.DataFrame, s: dict) -> lgb.Booster:
+def train(rows: pd.DataFrame, model_settings: dict) -> lgb.Booster:
     """Fit on rows with usable demand (present and above zero): features.FEATURES -> demand."""
     usable = rows.loc[rows["demand"] > 0]
     data = lgb.Dataset(usable[features.FEATURES], label=usable["demand"])
-    return lgb.train(s["params"], data, num_boost_round=s["num_boost_round"])
+    return lgb.train(model_settings["params"], data, num_boost_round=model_settings["num_boost_round"])
 
 
 def predict(booster: lgb.Booster, rows: pd.DataFrame) -> np.ndarray:
@@ -48,18 +50,14 @@ def load(path: Path) -> lgb.Booster:
     return lgb.Booster(model_file=path)
 
 
-def forecast(booster: lgb.Booster, day: date, demand: pd.DataFrame, weather: pd.DataFrame,
-             operators: list[str] | None = None) -> pd.DataFrame:
+def forecast(booster: lgb.Booster, day: date, demand: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
     """The model forecast for every target hour of one target day.
 
     Raises ValueError if the weather forecast or recent demand the features need is missing,
     rather than forecasting from gaps.
     """
-    targets = features.target_hours(day)
-    if operators is not None:
-        targets = targets.loc[targets["operator"].isin(operators)].reset_index(drop=True)
-    rows = features.build(targets, demand, weather)
-    no_weather = sorted(set(rows.loc[rows[features.FEATURES].filter(like="temperature").isna().any(axis=1), "operator"]))
+    rows = features.build(features.target_hours(day), demand, weather)
+    no_weather = sorted(set(rows.loc[rows[open_meteo.VARIABLES].isna().any(axis=1), "operator"]))
     if no_weather:
         raise ValueError(f"No weather forecast for {', '.join(no_weather)} on {day}. "
                          "Run `python -m grid_forecast.refresh` first.")

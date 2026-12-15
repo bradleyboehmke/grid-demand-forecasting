@@ -52,9 +52,10 @@ def test_load_adds_live_rows_after_the_snapshot(tmp_path):
     weather = pd.DataFrame({"operator": ["PJM"], "time_utc": [pd.Timestamp("2026-11-30T06:00", tz="UTC")],
                             "temperature_2m": [40.0], "relative_humidity_2m": [50.0], "cloud_cover": [10.0]})
     weather.to_parquet(snap / snapshot.WEATHER_FILES["forecast"])
-    demand, wx = data.load(snap, live)
+    demand, wx = data.load(live=True, snapshot_dir=snap, live_dir=live)
     assert list(demand.target_day) == [date(2026, 11, 30), date(2026, 12, 1)]
     assert len(wx) == 1  # live holds no weather yet, so only the snapshot's
+    assert list(data.load(snapshot_dir=snap, live_dir=live)[0].target_day) == [date(2026, 11, 30)]  # snapshot only by default
 
 
 @pytest.fixture(scope="module")

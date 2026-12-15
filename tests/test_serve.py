@@ -15,7 +15,7 @@ spec.loader.exec_module(serve)
 
 
 def test_the_saved_model_file_takes_todays_features():
-    booster = model.load(serve.MODEL_FILE)
+    booster = model.load(model.MODEL_FILE)
     assert booster.feature_name() == features.FEATURES
 
 

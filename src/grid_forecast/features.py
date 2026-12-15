@@ -16,8 +16,9 @@ from pandas.tseries.holiday import USFederalHolidayCalendar
 
 from grid_forecast import config, open_meteo, snapshot
 
+ISSUE_TIME_ZONE = "America/New_York"  # the issue time is 13:00 here, the day before the target day
 KEYS = ["operator", "target_day", "hour", "time_utc"]
-LAGS = [48, 72, 168]  # hours before the target hour; 168 is also the naive forecast
+LAGS = [48, 72]  # hours before the target hour
 FEATURES = [
     "operator",
     "hour",
@@ -25,12 +26,13 @@ FEATURES = [
     "day_of_year",
     "holiday",
     *[f"demand_{k}h_before" for k in LAGS],
+    "demand_same_hour_last_week",
     "mean_demand_week_to_48h_before",
     *open_meteo.VARIABLES,
     "day_max_temperature",
     "day_min_temperature",
 ]
-NAIVE = "demand_168h_before"
+NAIVE = "demand_same_hour_last_week"  # the naive forecast is also a feature
 
 _H = pd.Timedelta(hours=1)
 
@@ -57,6 +59,35 @@ def _shifted(series: pd.Series, targets: pd.DataFrame, hours: int) -> pd.Series:
     return pd.Series(series.reindex(at).to_numpy(), index=targets.index)
 
 
+def _same_hour_last_week(usable: pd.Series, targets: pd.DataFrame) -> pd.Series:
+    """Demand at the same local hour seven days earlier: 167 to 169 hours back across a clock change.
+
+    A local hour that didn't exist, or happened twice, a week earlier gives no value.
+    """
+    out = pd.Series(float("nan"), index=targets.index)
+    for o in config.operators():
+        mine = targets["operator"] == o.name
+        if not mine.any():
+            continue
+        local = targets.loc[mine, "time_utc"].dt.tz_convert(o.timezone).dt.tz_localize(None) - pd.Timedelta(days=7)
+        then = local.dt.tz_localize(o.timezone, ambiguous="NaT", nonexistent="NaT").dt.tz_convert("UTC")
+        at = pd.MultiIndex.from_arrays([targets.loc[mine, "operator"], then])
+        out[mine] = usable.reindex(at).to_numpy()
+    return out
+
+
+def _week_means(usable: pd.Series) -> pd.Series:
+    """Mean usable demand over the 168 hours ending at each hour, on an unbroken hourly grid,
+    so one missing or bad hour leaves a gap in the mean, not a hole where it's read."""
+    def one(s: pd.Series) -> pd.Series:
+        s = s.droplevel("operator")
+        grid = s.reindex(pd.date_range(s.index.min(), s.index.max(), freq="h"))
+        return grid.rolling("168h").mean()
+
+    means = {name: one(s) for name, s in usable.groupby(level="operator")}
+    return pd.concat(means, names=["operator", "time_utc"])
+
+
 def build(targets: pd.DataFrame, demand: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
     """Features for each row of targets (operator, target_day, hour, time_utc).
 
@@ -74,10 +105,8 @@ def build(targets: pd.DataFrame, demand: pd.DataFrame, weather: pd.DataFrame) ->
     usable = demand.loc[demand["demand"] > 0].set_index(["operator", "time_utc"])["demand"].sort_index()
     for k in LAGS:
         out[f"demand_{k}h_before"] = _shifted(usable, out, k)
-    week_mean = usable.groupby(level="operator", group_keys=False).apply(
-        lambda s: s.droplevel("operator").rolling("168h").mean().set_axis(s.index)
-    )
-    out["mean_demand_week_to_48h_before"] = _shifted(week_mean, out, 48)
+    out["demand_same_hour_last_week"] = _same_hour_last_week(usable, out)
+    out["mean_demand_week_to_48h_before"] = _shifted(_week_means(usable), out, 48)
 
     wx = weather.set_index(["operator", "time_utc"])
     at = pd.MultiIndex.from_arrays([out["operator"], out["time_utc"]])

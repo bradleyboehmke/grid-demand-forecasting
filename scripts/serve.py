@@ -19,24 +19,22 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))  # so it runs in Colab, where the package isn't installed
 
-from grid_forecast import data, model  # noqa: E402
-
-MODEL_FILE = ROOT / "models" / "level0_lightgbm.txt"
+from grid_forecast import data, features, model  # noqa: E402
 
 
 def tomorrow_eastern() -> date:
-    return datetime.now(ZoneInfo("America/New_York")).date() + timedelta(days=1)
+    return datetime.now(ZoneInfo(features.ISSUE_TIME_ZONE)).date() + timedelta(days=1)
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--target-day", type=date.fromisoformat, default=tomorrow_eastern())
-    parser.add_argument("--model", type=Path, default=MODEL_FILE)
+    parser.add_argument("--model", type=Path, default=model.MODEL_FILE)
     parser.add_argument("--out", type=Path, help="CSV to write; by default the forecast is only printed")
     args = parser.parse_args(argv)
 
     booster = model.load(args.model)
-    demand, weather = data.load()
+    demand, weather = data.load(live=True)
     try:
         out = model.forecast(booster, args.target_day, demand, weather)
     except ValueError as e:

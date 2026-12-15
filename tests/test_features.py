@@ -58,14 +58,29 @@ def build_one(hist, target_time):
     return features.build(targets, hist, weather_for(hist)).iloc[0]
 
 
-def test_lags_are_demand_48_72_and_168_hours_before():
+def test_lags_are_demand_48_and_72_hours_and_one_week_before():
     hist = history()
     t = hist.time_utc.iloc[400]
     row = build_one(hist, t)
     assert row.demand_48h_before == hist.demand.iloc[400 - 48]
     assert row.demand_72h_before == hist.demand.iloc[400 - 72]
-    assert row.demand_168h_before == hist.demand.iloc[400 - 168]
+    assert row.demand_same_hour_last_week == hist.demand.iloc[400 - 168]
     assert row.mean_demand_week_to_48h_before == hist.demand.iloc[400 - 48 - 167: 400 - 48 + 1].mean()
+
+
+def test_same_hour_last_week_is_the_same_local_hour_across_a_clock_change():
+    hist = history(start="2025-03-01T00:00")
+    noon_edt = pd.Timestamp("2025-03-12T16:00", tz="UTC")  # 12:00 EDT, three days after clocks went forward
+    row = build_one(hist, noon_edt)
+    assert row.demand_same_hour_last_week == hist.set_index("time_utc").demand[pd.Timestamp("2025-03-05T17:00", tz="UTC")]  # 12:00 EST
+
+
+def test_one_bad_hour_doesnt_blank_the_weeks_mean():
+    hist = history()
+    t = hist.time_utc.iloc[400]
+    hist.loc[hist.time_utc == t - 48 * H, "demand"] = 0.0
+    window = hist.demand.iloc[400 - 48 - 167: 400 - 48]
+    assert build_one(hist, t).mean_demand_week_to_48h_before == window.mean()
 
 
 def test_nothing_after_48_hours_before_the_target_hour_changes_the_features():
@@ -83,7 +98,7 @@ def test_nonpositive_or_missing_demand_is_not_used_as_a_lag():
     hist.loc[hist.time_utc == t - 48 * H, "demand"] = 0.0
     hist.loc[hist.time_utc == t - 168 * H, "demand"] = np.nan
     row = build_one(hist, t)
-    assert np.isnan(row.demand_48h_before) and np.isnan(row.demand_168h_before)
+    assert np.isnan(row.demand_48h_before) and np.isnan(row.demand_same_hour_last_week)
 
 
 def test_weather_is_the_forecast_for_the_target_hour_and_its_day():

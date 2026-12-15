@@ -62,26 +62,35 @@ def test_the_model_learns_the_signal():
     assert np.mean(np.abs(pred - holdout.demand) / holdout.demand) < 0.1
 
 
+OPERATORS = ["ERCOT", "PJM", "PSCO", "NEVP", "CAISO", "SRP"]
+
+
+def every_operator(start, end, **columns):
+    times = pd.date_range(start, end, freq="h", tz="UTC")
+    return pd.concat([pd.DataFrame({"operator": o, "time_utc": times, **columns}) for o in OPERATORS], ignore_index=True)
+
+
+WEATHER = {"temperature_2m": 30.0, "relative_humidity_2m": 50.0, "cloud_cover": 10.0}
+
+
 def test_forecast_gives_every_target_hour_of_the_day():
-    hist = pd.DataFrame({"operator": "PJM", "time_utc": pd.date_range("2024-12-01", "2025-01-31", freq="h", tz="UTC")})
-    hist["demand"] = 1000.0
-    weather = hist[["operator", "time_utc"]].assign(temperature_2m=30.0, relative_humidity_2m=50.0, cloud_cover=10.0)
-    booster = model.train(table(), SMALL)
-    out = model.forecast(booster, date(2025, 1, 20), hist, weather, operators=["PJM"])
+    hist = every_operator("2024-12-01", "2025-01-31", demand=1000.0)
+    weather = every_operator("2024-12-01", "2025-01-31", **WEATHER)
+    out = model.forecast(model.train(table(), SMALL), date(2025, 1, 20), hist, weather)
     assert list(out.columns) == ["operator", "target_day", "hour", "time_utc", "model_forecast"]
-    assert list(out.hour) == list(range(1, 25)) and out.model_forecast.notna().all()
+    assert out.groupby("operator").size().to_dict() == {o: 24 for o in OPERATORS}
+    assert out.model_forecast.notna().all()
 
 
 def test_forecast_refuses_a_day_with_no_weather_forecast():
-    hist = pd.DataFrame({"operator": "PJM", "time_utc": pd.date_range("2024-12-01", "2025-01-10", freq="h", tz="UTC"), "demand": 1.0})
-    weather = hist[["operator", "time_utc"]].assign(temperature_2m=30.0, relative_humidity_2m=50.0, cloud_cover=10.0)
+    hist = every_operator("2024-12-01", "2025-01-31", demand=1000.0)
+    weather = every_operator("2024-12-01", "2025-01-10", **WEATHER)
     with pytest.raises(ValueError, match="weather forecast"):
-        model.forecast(model.train(table(), SMALL), date(2025, 1, 20), hist, weather, operators=["PJM"])
+        model.forecast(model.train(table(), SMALL), date(2025, 1, 20), hist, weather)
 
 
 def test_forecast_refuses_a_day_with_no_recent_demand():
-    hist = pd.DataFrame({"operator": "PJM", "time_utc": pd.date_range("2024-12-01", "2025-01-10", freq="h", tz="UTC"), "demand": 1.0})
-    weather = pd.DataFrame({"operator": "PJM", "time_utc": pd.date_range("2025-01-19", "2025-01-22", freq="h", tz="UTC"),
-                            "temperature_2m": 30.0, "relative_humidity_2m": 50.0, "cloud_cover": 10.0})
+    hist = every_operator("2024-12-01", "2025-01-10", demand=1000.0)
+    weather = every_operator("2025-01-19", "2025-01-22", **WEATHER)
     with pytest.raises(ValueError, match="demand"):
-        model.forecast(model.train(table(), SMALL), date(2025, 1, 20), hist, weather, operators=["PJM"])
+        model.forecast(model.train(table(), SMALL), date(2025, 1, 20), hist, weather)

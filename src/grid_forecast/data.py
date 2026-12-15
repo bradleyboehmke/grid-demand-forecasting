@@ -36,12 +36,15 @@ def _read(name: str, folders: list[Path]) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def load(snapshot_dir: Path = snapshot.SNAPSHOT_DIR, live_dir: Path = refresh.LIVE_DIR) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(hourly demand, weather forecasts) from the snapshot and, if refreshed, data/live.
+def load(live: bool = False, snapshot_dir: Path = snapshot.SNAPSHOT_DIR,
+         live_dir: Path = refresh.LIVE_DIR) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """(hourly demand, weather forecasts) from the snapshot, plus data/live if live=True.
 
-    The refresh holds only what came after the snapshot, so the two never overlap.
+    Training and scoring use the snapshot alone, so lessons reproduce whether or not
+    someone has run the refresh. Serving adds the refresh, which holds only what came
+    after the snapshot, so the two never overlap.
     """
-    folders = [snapshot_dir, live_dir]
+    folders = [snapshot_dir, live_dir] if live else [snapshot_dir]
     demand = hourly(_read(snapshot.DEMAND_FILE, folders))
     weather = _read(snapshot.WEATHER_FILES[open_meteo.FORECAST], folders)
     weather = weather.astype({v: float for v in open_meteo.VARIABLES})

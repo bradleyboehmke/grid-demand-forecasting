@@ -26,18 +26,18 @@ A person runs four notebooks in order, saves the model file, and runs a script t
 | Evaluate | [`notebooks/04_evaluate.ipynb`](notebooks/04_evaluate.ipynb) | Scores the saved model on the snapshot's last six weeks against the naive forecast and each operator forecast |
 | Serve | [`scripts/serve.py`](scripts/serve.py) | Loads the saved model file and forecasts every target hour of one target day |
 
-**The forecast.** At the issue time, 13:00 US Eastern, forecast every target hour of the next target day in each operator's local time. The features use demand from 48 hours or more before each target hour, the weather forecast made 48 hours before it, and the calendar ([`src/grid_forecast/features.py`](src/grid_forecast/features.py)). Training and serving build features with the same code.
+**The forecast.** At the issue time, 13:00 US Eastern, forecast every target hour of the next target day in each operator's local time. The features use demand from 48 hours or more before each target hour (including the same local hour a week earlier, the naive forecast), the weather forecast made 48 hours before it, and the calendar ([`src/grid_forecast/features.py`](src/grid_forecast/features.py)). Training and serving build features with the same code.
 
-**Holdout MAPE (%)**, 2026-10-20 to 2026-11-30, every forecast scored on the same hours:
+**Holdout MAPE (%)**, 2026-10-20 to 2026-11-30, from the snapshot alone, every forecast scored on the same hours:
 
 | Operator | Model forecast | Naive forecast | Operator forecast |
 |---|---|---|---|
 | ERCOT | 3.3 | 7.0 | 1.1 |
-| PJM | 3.4 | 4.3 | 3.0 |
-| PSCO | 5.7 | 7.2 | 21.9 |
-| NEVP | 4.0 | 4.8 | 17.8 |
-| CAISO | 3.8 | 5.8 | 9.3 |
-| SRP | 30.1 | 32.0 | 32.7 |
+| PJM | 3.3 | 4.2 | 3.0 |
+| PSCO | 5.7 | 7.2 | 22.0 |
+| NEVP | 3.9 | 4.8 | 17.8 |
+| CAISO | 3.6 | 5.7 | 9.3 |
+| SRP | 30.0 | 32.0 | 32.7 |
 
 The model beats the naive forecast everywhere, and beats the operator forecasts of PSCO, NEVP and CAISO. It doesn't beat ERCOT's or PJM's. Everything misses SRP, whose reported demand stopped matching its forecast in 2026.
 
