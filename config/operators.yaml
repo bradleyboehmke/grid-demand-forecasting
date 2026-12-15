@@ -20,7 +20,7 @@ operators:
     eia_code: PSCO
     timezone: America/Denver
     in_gate: true
-    reason: "Its operator forecast drifted: within about 8% through 2025, then running about 25% low from spring 2026. A simple model may beat it, and it is a real drift example."
+    reason: "Its operator forecast drifted: off by 4 to 10% through 2025, then running 20 to 29% low from spring 2026. A simple model may beat it, and it is a real drift example."
     weather_point: {city: Denver, latitude: 39.74, longitude: -104.99}
   - name: NEVP
     eia_code: NEVP
