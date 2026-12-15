@@ -73,7 +73,22 @@ One weather point per operator is a deliberate simplification. It is crudest for
 
 ### Weather-point check
 
-<!-- check -->
+How much of each operator's day-to-day demand does its weather point's temperature explain? `scripts/weather_point_check.py` fits daily mean demand to heating and cooling degree-days (base 65 °F), computed from the point's observed daily mean temperature, plus a weekend term. It covers 2024-02-01 to 2026-11-30. Run on 2026-12-15:
+
+| Operator | Weather point | R² |
+|---|---|---|
+| ERCOT | Dallas-Fort Worth | 0.86 |
+| PJM | Philadelphia | 0.79 |
+| PSCO | Denver | 0.82 |
+| NEVP | Las Vegas | 0.90 |
+| CAISO | Sacramento | 0.71 |
+| SRP | Phoenix | 0.89 |
+
+No point is clearly weak, so every city stayed. CAISO fits worst, as expected for a territory that runs from the Bay Area to the Los Angeles basin and spans several climates. PJM fits better than its size suggests. San Jose, the other candidate for CAISO, couldn't be compared that day because Open-Meteo's rate limit refused the download. To compare it:
+
+```bash
+uv run python scripts/weather_point_check.py --try "CAISO=San Jose:37.34,-121.89"
+```
 
 ## Dependencies
 
