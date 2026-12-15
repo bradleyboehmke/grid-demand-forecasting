@@ -18,7 +18,7 @@ jobs:
         run: uv sync --frozen
       - name: requirements.txt matches uv.lock
         run: |
-          uv export --frozen --no-dev --no-hashes --no-emit-project -o /tmp/requirements.txt
-          diff -u requirements.txt /tmp/requirements.txt
+          uv export --frozen --no-dev --no-hashes --no-emit-project -o requirements.txt
+          git diff --exit-code requirements.txt
       - name: Test
         run: uv run pytest
