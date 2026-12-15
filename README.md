@@ -63,7 +63,7 @@ The serving script exists only at level 0. Level 1 replaces it with a scheduled 
 
 ## Get started
 
-**Colab:** open a notebook from [`notebooks/`](notebooks/README.md) and run it top to bottom. Its first cell clones the repository and installs `requirements.txt`.
+**Colab:** open a notebook from its badge in [`notebooks/`](notebooks/README.md) and run it top to bottom. Its first cell clones the repository and installs `requirements-colab.txt`.
 
 **Codespaces or a local devcontainer:** open the repository in a Codespace. The devcontainer installs everything from `uv.lock` and forwards ports 5000 (MLflow), 8000 (FastAPI) and 8501 (Streamlit).
 
@@ -141,13 +141,18 @@ uv run python scripts/weather_point_check.py --try "CAISO=San Jose:37.34,-121.89
 
 ## Dependencies
 
-`pyproject.toml` and `uv.lock` are the source of truth. The versions match free Colab's preinstalled packages where Colab has them. `requirements.txt` is exported from the lock for Colab's install cell. After changing a dependency, regenerate it:
+`pyproject.toml` and `uv.lock` are the source of truth. The direct dependencies' versions match free Colab's preinstalled packages where Colab has them. Two files serve installs without uv:
+
+- `requirements.txt` is the whole lock, exported, for `pip install` anywhere outside Colab.
+- `requirements-colab.txt` holds only the direct dependencies, pinned as in `pyproject.toml`, for Colab's install cell. Installing the whole lock in Colab replaced Colab's own versions of packages it depends on and printed pages of conflict warnings ([ADR 0002](docs/adr/0002-colab-installs-direct-pins-only.md)).
+
+After changing a dependency, update `requirements-colab.txt` to match `pyproject.toml`, and regenerate `requirements.txt`:
 
 ```bash
 uv export --frozen --no-dev --no-hashes --no-emit-project -o requirements.txt
 ```
 
-CI fails if `requirements.txt` and `uv.lock` disagree.
+CI fails if `requirements.txt` and `uv.lock` disagree, or if `requirements-colab.txt` and `pyproject.toml` do.
 
 ## License
 
