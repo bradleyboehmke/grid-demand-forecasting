@@ -10,3 +10,4 @@ build/
 mlruns/
 mlartifacts/
 .env
+data/live/
