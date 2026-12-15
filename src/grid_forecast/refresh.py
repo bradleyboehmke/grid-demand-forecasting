@@ -2,19 +2,42 @@
 
     python -m grid_forecast.refresh [--out data/live] [--through YYYY-MM-DD]
 
-Writes the same three files as the snapshot, covering the day after the snapshot's END
-through --through (default: today). The snapshot itself never changes.
+Writes the snapshot's three files again, holding only what comes after the snapshot:
+demand from the day after its END through --through (default: today), and weather
+from the day after its weather ends through the day after --through. Observed weather
+stops at yesterday, the latest the Historical Weather API has. The snapshot itself
+never changes.
 """
 
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 
-from grid_forecast import snapshot
+from grid_forecast import open_meteo, snapshot
 
 LIVE_DIR = snapshot.SNAPSHOT_DIR.parent / "live"
+DAY = timedelta(days=1)
+
+
+@dataclass(frozen=True)
+class Windows:
+    demand: tuple[date, date]
+    weather_forecast: tuple[date, date]
+    weather_observed: tuple[date, date]
+
+
+def windows(through: date, today: date) -> Windows:
+    if through <= snapshot.END:
+        raise ValueError(f"--through must be after the snapshot's end, {snapshot.END}")
+    weather_start = snapshot.WEATHER_END + DAY
+    return Windows(
+        demand=(snapshot.END + DAY, through),
+        weather_forecast=(weather_start, through + DAY),
+        weather_observed=(weather_start, min(through + DAY, today - DAY)),
+    )
 
 
 def main() -> None:
@@ -22,15 +45,18 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=LIVE_DIR)
     parser.add_argument("--through", type=date.fromisoformat, default=date.today())
     args = parser.parse_args()
-    start = snapshot.END + timedelta(days=1)
+    w = windows(args.through, date.today())
     args.out.mkdir(parents=True, exist_ok=True)
-    demand = snapshot.demand(start, args.through)
+    demand = snapshot.demand(*w.demand)
     demand.to_parquet(args.out / snapshot.DEMAND_FILE, index=False)
-    print(f"demand: {len(demand)} rows through {demand['Data Date'].iloc[-1] if len(demand) else 'none'}")
-    for kind, name in snapshot.WEATHER_FILES.items():
-        df = snapshot.weather(kind, start, args.through)
-        df.to_parquet(args.out / name, index=False)
-        print(f"weather {kind}: {len(df)} rows")
+    print(f"demand: {len(demand)} rows, Data Dates {w.demand[0]} to {w.demand[1]}")
+    for kind, (start, end) in {open_meteo.FORECAST: w.weather_forecast, open_meteo.OBSERVED: w.weather_observed}.items():
+        if start > end:
+            print(f"weather {kind}: nothing new yet")
+            continue
+        df = snapshot.weather(kind, start, end)
+        df.to_parquet(args.out / snapshot.WEATHER_FILES[kind], index=False)
+        print(f"weather {kind}: {len(df)} rows, UTC {start} to {end}")
 
 
 if __name__ == "__main__":

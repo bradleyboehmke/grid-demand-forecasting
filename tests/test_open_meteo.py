@@ -85,3 +85,30 @@ def test_fetch_retries_a_dropped_connection(monkeypatch):
     monkeypatch.setattr(open_meteo.requests, "get", get)
     monkeypatch.setattr(open_meteo.time, "sleep", lambda s: None)
     assert len(open_meteo.fetch(open_meteo.OBSERVED, "SRP", PHX, date(2024, 2, 1), date(2024, 2, 1))) == 1
+
+
+def test_fetch_retries_server_errors_and_broken_bodies(monkeypatch):
+    payload = {"hourly": {"time": ["2024-02-01T00:00"], **{v: [1.0] for v in open_meteo.VARIABLES}}}
+
+    class Broken(_Response):
+        def json(self):
+            raise ValueError("truncated")
+
+    replies = iter([_Response(503), open_meteo.requests.exceptions.ChunkedEncodingError("cut"), Broken(200), _Response(200, payload)])
+
+    def get(*a, **k):
+        r = next(replies)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+    monkeypatch.setattr(open_meteo.requests, "get", get)
+    monkeypatch.setattr(open_meteo.time, "sleep", lambda s: None)
+    assert len(open_meteo.fetch(open_meteo.OBSERVED, "SRP", PHX, date(2024, 2, 1), date(2024, 2, 1))) == 1
+
+
+def test_a_missing_variable_names_itself():
+    import pytest
+
+    with pytest.raises(KeyError, match="cloud_cover"):
+        open_meteo.parse({"hourly": {"time": [], "temperature_2m": [], "relative_humidity_2m": []}}, "SRP")

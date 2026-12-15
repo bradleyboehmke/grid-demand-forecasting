@@ -1,4 +1,4 @@
-"""Open-Meteo weather for each operator's weather point, with no key.
+"""Weather forecasts and observed weather from Open-Meteo, for each weather point, with no key.
 
 Two archives, kept apart on purpose:
 
@@ -53,7 +53,9 @@ def parse(payload: dict, operator: str) -> pd.DataFrame:
     hourly = payload["hourly"]
     df = pd.DataFrame({"time_utc": pd.to_datetime(hourly["time"], utc=True)})
     for v in VARIABLES:
-        key = next(k for k in hourly if k == v or k == v + _SUFFIX[FORECAST])
+        key = next((k for k in hourly if k in (v, v + _SUFFIX[FORECAST])), None)
+        if key is None:
+            raise KeyError(f"Open-Meteo response has no {v}")
         df[v] = pd.array(hourly[key], dtype="Float64")
     df.insert(0, "operator", pd.array([operator] * len(df), dtype="string"))
     return df
@@ -76,7 +78,7 @@ def fetch(kind: str, operator: str, point: WeatherPoint, start: date, end: date)
     return pd.concat(frames, ignore_index=True)
 
 
-RETRIES = 6  # for rate limits (429) and dropped connections; waits grow 15 s, 30 s, 60 s...
+RETRIES = 6  # for rate limits (429), server errors and dropped connections; waits grow 15 s, 30 s, 60 s...
 
 
 def _get(kind: str, operator: str, point: WeatherPoint, start: date, end: date) -> dict:
@@ -84,14 +86,13 @@ def _get(kind: str, operator: str, point: WeatherPoint, start: date, end: date) 
     for attempt in range(RETRIES):
         try:
             response = requests.get(url, params=params, timeout=120)
-        except (requests.ConnectionError, requests.Timeout) as error:
-            problem = repr(error)
-        else:
             if response.status_code == 200:
                 return response.json()
             problem = f"{response.status_code} {response.text[:200]}"
-            if response.status_code != 429:
-                break
+            if response.status_code != 429 and response.status_code < 500:
+                break  # a request Open-Meteo won't ever answer, such as a date out of range
+        except (requests.RequestException, ValueError) as error:  # dropped connection or cut-off body
+            problem = repr(error)
         if attempt < RETRIES - 1:
             time.sleep(15 * 2**attempt)
     raise RuntimeError(f"Open-Meteo {kind} {operator} {start}..{end}: {problem}")

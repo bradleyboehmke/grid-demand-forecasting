@@ -31,6 +31,7 @@ def daily_temperature(weather: pd.DataFrame, timezone: str) -> pd.Series:
 
 def r_squared(demand: pd.Series, temperature: pd.Series) -> float:
     df = pd.concat({"y": demand, "t": temperature}, axis=1).dropna()
+    df = df[(df.index >= snapshot.WEATHER_START) & (df.index <= snapshot.END)]  # whole local days only
     weekend = pd.to_datetime(df.index).dayofweek >= 5
     X = np.column_stack([np.ones(len(df)), np.maximum(65 - df["t"], 0), np.maximum(df["t"] - 65, 0), weekend])
     y = df["y"].to_numpy(dtype=float)
@@ -54,7 +55,7 @@ def main() -> None:
         city, coords = rest.split(":")
         lat, lon = map(float, coords.split(","))
         o = ops[name]
-        w = open_meteo.fetch(open_meteo.OBSERVED, name, WeatherPoint(city, lat, lon), snapshot.WEATHER_START, snapshot.END)
+        w = open_meteo.fetch(open_meteo.OBSERVED, name, WeatherPoint(city, lat, lon), snapshot.WEATHER_START, snapshot.WEATHER_END)
         r2 = r_squared(daily_demand(demand, o.eia_code), daily_temperature(w, o.timezone))
         print(f"| {name} | {city} (alternative) | {r2:.2f} |")
 
