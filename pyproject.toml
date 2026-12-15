@@ -25,8 +25,8 @@ dependencies = [
     "plotly==5.24.1",            # = Colab; Evidently needs <6
     "pyarrow==23.0.1",           # = Colab
     "pydantic==2.14.4",          # = Colab
-    "pyyaml",
-    "requests",
+    "pyyaml==6.0.5",            # config files
+    "requests==2.34.2",          # fetching EIA-930 and Open-Meteo
 ]
 
 [dependency-groups]
@@ -37,9 +37,6 @@ dev = [
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]
 build-backend = "uv_build"
-
-[tool.uv.build-backend]
-module-name = "grid_forecast"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

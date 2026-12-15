@@ -1,6 +1,6 @@
 # Grid demand forecasting
 
-Each day at the issue time, this system forecasts every hour of tomorrow's electricity demand for six U.S. grid operators. It scores each forecast the next day against actual demand and against the operator's own forecast. It is the reference system for the [Designing ML Systems path](https://github.com/bradleyboehmke/ds-ai-field-guide) and BANA 7075. Terms like *operator*, *issue time* and *champion* are defined in [`GLOSSARY.md`](GLOSSARY.md).
+Each day at the issue time, this system forecasts every target hour of the next target day's electricity demand for six U.S. grid operators. Once the actuals arrive, it scores each forecast against them and against the operator forecast. It is the reference system for the [Designing ML Systems path](https://github.com/bradleyboehmke/ds-ai-field-guide) and BANA 7075. Terms like *operator*, *issue time* and *champion* are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
 > **Status:** being built. This branch is the repository scaffold. Data, the level-0 notebooks and the pipeline arrive in later steps ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
 
