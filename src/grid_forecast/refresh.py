@@ -4,8 +4,10 @@
 
 Writes the snapshot's three files again, holding only what comes after the snapshot:
 demand from the day after its END through --through (default: today), and weather
-from the day after its weather ends through the day after --through. Observed weather
-stops at yesterday, the latest the Historical Weather API has. The snapshot itself
+forecasts from the day after its weather ends through two days after --through, so they
+cover every local hour of tomorrow, the daily job's target day, which ends as late as
+08:00 UTC the day after. Observed weather stops at yesterday, the latest the Historical
+Weather API has. The snapshot itself
 never changes.
 """
 
@@ -35,7 +37,7 @@ def windows(through: date, today: date) -> Windows:
     weather_start = snapshot.WEATHER_END + DAY
     return Windows(
         demand=(snapshot.END + DAY, through),
-        weather_forecast=(weather_start, through + DAY),
+        weather_forecast=(weather_start, through + 2 * DAY),  # tomorrow's last local hours are UTC the day after
         weather_observed=(weather_start, min(through + DAY, today - DAY)),
     )
 
