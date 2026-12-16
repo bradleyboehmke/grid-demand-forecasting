@@ -2,7 +2,7 @@
 
 Each day at the issue time, this system forecasts every target hour of the next target day's electricity demand for six U.S. grid operators. Once the actuals arrive, it scores each forecast against them and against the operator forecast. It is the reference system for the [Designing ML Systems path](https://github.com/bradleyboehmke/ds-ai-field-guide) and BANA 7075. Terms like *operator*, *issue time* and *champion* are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
-> **Status: level 1, in progress.** Level 0 is done and tagged `level-0-manual`. Level 1's training pipeline is here; its daily batch prediction, monitoring and schedule arrive next, and level 2 after that ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
+> **Status: level 1.** Level 0 is tagged `level-0-manual` and level 1 `level-1-pipeline`. Level 2 comes next ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
 
 ## Maturity levels
 
@@ -16,7 +16,7 @@ The system is built in the order of Google's MLOps maturity levels, and each lev
 
 ## Level 0: manual
 
-A person runs four notebooks in order, saves the model file, and runs a script that loads it and forecasts. Nothing is scheduled, validated, tracked or gated. Each later level fixes one of those.
+A person runs four notebooks in order, saves the model file, and hands it to serving, which loads it and forecasts. Nothing is scheduled, validated, tracked or gated. Each later level fixes one of those.
 
 | Step | Where | What it does |
 |---|---|---|
@@ -24,7 +24,7 @@ A person runs four notebooks in order, saves the model file, and runs a script t
 | Explore | [`notebooks/02_explore.ipynb`](notebooks/02_explore.ipynb) | Demand over time, temperature against demand, and how good each operator forecast is |
 | Train | [`notebooks/03_train.ipynb`](notebooks/03_train.ipynb) | Trains one LightGBM model for all operators with the fixed settings in [`config/model.yaml`](config/model.yaml), explains it with SHAP, and saves `models/level0_lightgbm.txt` |
 | Evaluate | [`notebooks/04_evaluate.ipynb`](notebooks/04_evaluate.ipynb) | Scores the saved model on the snapshot's last six weeks against the naive forecast and each operator forecast |
-| Serve | [`scripts/serve.py`](scripts/serve.py) | Loads the saved model file and forecasts every target hour of one target day |
+| Serve | The last step of [`notebooks/04_evaluate.ipynb`](notebooks/04_evaluate.ipynb) | Hands the saved model file to serving, which forecasts every target hour of one target day |
 
 **The forecast.** At the issue time, 13:00 US Eastern, forecast every target hour of the next target day in each operator's local time. The features use demand from 48 hours or more before each target hour (including the same local hour a week earlier, the naive forecast), the weather forecast made 48 hours before it, and the calendar ([`src/grid_forecast/features.py`](src/grid_forecast/features.py)). Training and serving build features with the same code.
 
@@ -41,27 +41,15 @@ A person runs four notebooks in order, saves the model file, and runs a script t
 
 The model beats the naive forecast everywhere, and beats the operator forecasts of PSCO, NEVP and CAISO. It doesn't beat ERCOT's or PJM's. Everything misses SRP, whose reported demand stopped matching its forecast in 2026.
 
-**Forecast a day.** The snapshot's last day works with no download:
-
-```bash
-uv run python scripts/serve.py --target-day 2026-11-30
-```
-
-For tomorrow, fetch recent demand and the weather forecast first:
-
-```bash
-uv run python -m grid_forecast.refresh
-```
-
-```bash
-uv run python scripts/serve.py
-```
-
-The serving script exists only at level 0. It reads `models/level0_lightgbm.txt`, never the level-1 registry's champion. Level 1's daily batch prediction replaces it, and then it survives in the `level-0-manual` tag.
+**Serving.** At level 0, serving was a script, `scripts/serve.py`, that loaded whatever file was in `models/`. It survives in the `level-0-manual` tag. On `main`, level 1's daily batch job does the serving, and notebook 4's last step hands it the level-0 model file.
 
 **What level 0 leaves to a person:** checking the data before training, recording which data and settings made the model file, deciding whether it is good enough to replace the last one, and running everything each day.
 
-## Level 1: pipeline (in progress)
+## Level 1: pipeline
+
+Level 1 has two halves: a training pipeline that ends in a gated model registry, and a daily batch job that forecasts with the registry's champion and monitors its forecasts. A schedule runs both.
+
+### Training pipeline
 
 One command runs the training pipeline, from the snapshot to a registered, gated model:
 
@@ -91,6 +79,41 @@ In Colab, [`notebooks/05_pipeline.ipynb`](notebooks/05_pipeline.ipynb) runs it a
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
+### Daily batch job: serve and monitor
+
+At the issue time each day, one command forecasts tomorrow and checks on the forecasts before it:
+
+```bash
+uv run python -m grid_forecast.batch --live
+```
+
+In Colab, [`notebooks/06_serve_and_monitor.ipynb`](notebooks/06_serve_and_monitor.ipynb) replays it on the snapshot's last two weeks and shows what it logged and reported. To run it once on the snapshot alone, as the issue time on 2026-11-29 saw it, which forecasts the snapshot's last day:
+
+```bash
+uv run python -m grid_forecast.batch --today 2026-11-29
+```
+
+| Step | Code | What it does |
+|---|---|---|
+| Score | [`batch.py`](src/grid_forecast/batch.py) | Fills in the actuals and the operator forecast for every logged hour whose target day is over. An hour is scored once, against demand as first reported; later revisions don't rescore it |
+| Forecast | [`batch.py`](src/grid_forecast/batch.py) | Forecasts every target hour of tomorrow with the registry's `champion`, using the same features as training. A target day is forecast once; a second run leaves it alone |
+| Log | [`batch.py`](src/grid_forecast/batch.py) | Adds the forecast to the prediction log, `predictions/prediction_log.parquet`: the model forecast, the served forecast, the naive forecast, the champion's version and the issue date |
+| Monitor | [`monitor.py`](src/grid_forecast/monitor.py) | Writes two Evidently reports to `reports/`: `performance.html` scores the last two weeks' forecasts, and `drift.html` compares the model's weather and lagged-demand inputs with a fixed reference, the snapshot's holdout ([`config/monitoring.yaml`](config/monitoring.yaml)) |
+
+**Model and served forecasts.** The log keeps both. The served forecast is the one the system stands behind: the model forecast, unless a review overrides it with the operator forecast. Level 1 has no reviews, so the two are equal; level 2's review queue makes them differ, and because both are scored, the log shows whether reviews helped.
+
+**Scores come from raw actuals.** Monitoring scores what was reported, without raw validation. SRP's reported demand swings far from its own forecast in late 2026, so the model's SRP scores look bad here while the holdout's looked fine. Notebook 6 walks through it.
+
+The job reads the champion from the registry, so run the training pipeline first. For a day after the snapshot, run the refresh first and pass `--live`. The log and reports go in the same state folder as `mlflow.db`.
+
+### The schedule and the `live` branch
+
+[`.github/workflows/daily.yml`](.github/workflows/daily.yml) runs every day at 18:00 UTC, which is the 13:00 Eastern issue time in winter and an hour later in summer. It refreshes the data, runs the training pipeline with `--live` on Mondays (or when there is no registry yet), runs the batch job, and commits the results to an orphan branch, `live`: the refreshed `data/live/`, the prediction log, `mlflow.db`, every candidate in `mlartifacts/`, and the latest reports. `main` never changes, so its snapshot stays fixed and lessons reproduce. The daily commits also keep GitHub from turning the schedule off after 60 days without activity.
+
+Only this repository runs the schedule: the job is guarded by `if: github.repository == 'bradleyboehmke/grid-demand-forecasting'`. A copy made from the template skips it until you change that line to your copy's name.
+
+**What level 1 leaves to a person:** reading the reports and acting on them, and deciding whether a day's forecast looks wrong. The gate promotes a Monday candidate on its own; nobody approves it. Level 2 adds a review queue, a monitoring app, tests and a container, and a person's approval for each promotion.
+
 ## Get started
 
 **Colab:** open a notebook from its badge in [`notebooks/`](notebooks/README.md) and run it top to bottom. Its first cell clones the repository and installs `requirements-colab.txt`.
@@ -113,16 +136,16 @@ uv run pytest
 |---|---|
 | `src/grid_forecast/` | The pipeline code |
 | `notebooks/` | Notebooks, the Colab entry point |
-| `config/` | Operators, validation rules, the promotion gate and model parameters: what labs change |
+| `config/` | Operators, validation rules, the promotion gate, model parameters and monitoring: what labs change |
 | `models/` | The level-0 model file, saved by the train notebook |
-| `scripts/` | The level-0 serving script and the weather-point check |
+| `scripts/` | The weather-point check |
 | `data/` | The committed snapshot (`data/snapshot/`) |
 | `tests/` | pytest tests |
 | `docs/` | Model card, design document, architecture diagrams and ADRs |
 
 ## Data
 
-Two sources, both fetched with no account and no key. `data/snapshot/` holds a fixed copy, committed so that lessons and labs reproduce. It is re-cut between terms. `python -m grid_forecast.refresh` fetches what has arrived since, into `data/live/`, which is not committed. The refresh holds only the new days, and its observed weather stops at yesterday.
+Two sources, both fetched with no account and no key. `data/snapshot/` holds a fixed copy, committed so that lessons and labs reproduce. It is re-cut between terms. `python -m grid_forecast.refresh` fetches what has arrived since, into `data/live/`, which is not committed to `main`; the schedule commits it to the `live` branch. The refresh holds only the new days, and its observed weather stops at yesterday.
 
 | File | What it holds | Window |
 |---|---|---|

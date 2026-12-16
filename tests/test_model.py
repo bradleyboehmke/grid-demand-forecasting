@@ -73,11 +73,16 @@ def every_operator(start, end, **columns):
 WEATHER = {"temperature_2m": 30.0, "relative_humidity_2m": 50.0, "cloud_cover": 10.0}
 
 
+def test_the_saved_model_file_takes_todays_features():
+    assert model.load(model.MODEL_FILE).feature_name() == features.FEATURES
+
+
 def test_forecast_gives_every_target_hour_of_the_day():
     hist = every_operator("2024-12-01", "2025-01-31", demand=1000.0)
     weather = every_operator("2024-12-01", "2025-01-31", **WEATHER)
     out = model.forecast(model.train(table(), SMALL), date(2025, 1, 20), hist, weather)
-    assert list(out.columns) == ["operator", "target_day", "hour", "time_utc", "model_forecast"]
+    assert list(out.columns) == ["operator", "target_day", "hour", "time_utc", "model_forecast", "naive_forecast"]
+    assert out.naive_forecast.eq(1000.0).all()
     assert out.groupby("operator").size().to_dict() == {o: 24 for o in OPERATORS}
     assert out.model_forecast.notna().all()
 
