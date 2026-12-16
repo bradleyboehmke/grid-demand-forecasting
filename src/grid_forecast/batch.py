@@ -80,8 +80,8 @@ def forecast(booster: lgb.Booster, version: str, today: date, demand: pd.DataFra
              weather: pd.DataFrame) -> pd.DataFrame:
     """Prediction-log rows for the target day after today, not yet scored."""
     out = model.forecast(booster, today + timedelta(days=1), demand, weather)
-    out.insert(4, "issued_on", today)
-    out.insert(5, "model_version", version)
+    out.insert(len(features.KEYS), "issued_on", today)
+    out.insert(len(features.KEYS) + 1, "model_version", version)
     out["served_forecast"] = out["model_forecast"]  # until a review overrides it
     out = out.assign(actual=float("nan"), operator_forecast=float("nan"), scored_on=None)
     return out[LOG_COLUMNS]

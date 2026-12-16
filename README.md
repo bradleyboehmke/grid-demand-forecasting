@@ -98,7 +98,7 @@ uv run python -m grid_forecast.batch --today 2026-11-29
 | Score | [`batch.py`](src/grid_forecast/batch.py) | Fills in the actuals and the operator forecast for every logged hour whose target day is over. An hour is scored once, against demand as first reported; later revisions don't rescore it |
 | Forecast | [`batch.py`](src/grid_forecast/batch.py) | Forecasts every target hour of tomorrow with the registry's `champion`, using the same features as training. A target day is forecast once; a second run leaves it alone |
 | Log | [`batch.py`](src/grid_forecast/batch.py) | Adds the forecast to the prediction log, `predictions/prediction_log.parquet`: the model forecast, the served forecast, the naive forecast, the champion's version and the issue date |
-| Monitor | [`monitor.py`](src/grid_forecast/monitor.py) | Writes two Evidently reports to `reports/`: `performance.html` scores the last two weeks' forecasts, and `drift.html` compares the model's weather and lagged-demand inputs with the snapshot's holdout ([`config/monitoring.yaml`](config/monitoring.yaml)) |
+| Monitor | [`monitor.py`](src/grid_forecast/monitor.py) | Writes two Evidently reports to `reports/`: `performance.html` scores the last two weeks' forecasts, and `drift.html` compares the model's weather and lagged-demand inputs with a fixed reference, the snapshot's holdout ([`config/monitoring.yaml`](config/monitoring.yaml)) |
 
 **Model and served forecasts.** The log keeps both. The served forecast is the one the system stands behind: the model forecast, unless a review overrides it with the operator forecast. Level 1 has no reviews, so the two are equal; level 2's review queue makes them differ, and because both are scored, the log shows whether reviews helped.
 
@@ -112,7 +112,7 @@ The job reads the champion from the registry, so run the training pipeline first
 
 Only this repository runs the schedule: the job is guarded by `if: github.repository == 'bradleyboehmke/grid-demand-forecasting'`. A copy made from the template skips it until you change that line to your copy's name.
 
-**What level 1 leaves to a person:** reading the reports and acting on them, deciding whether a day's forecast looks wrong, and approving a new champion. Level 2 adds a review queue, a monitoring app, tests and a container, and a person's approval for each promotion.
+**What level 1 leaves to a person:** reading the reports and acting on them, and deciding whether a day's forecast looks wrong. The gate promotes a Monday candidate on its own; nobody approves it. Level 2 adds a review queue, a monitoring app, tests and a container, and a person's approval for each promotion.
 
 ## Get started
 

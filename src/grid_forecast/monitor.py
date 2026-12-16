@@ -67,7 +67,8 @@ def performance_report(log: pd.DataFrame, today: date, window_days: int) -> Snap
 def drift_report(log: pd.DataFrame, demand: pd.DataFrame, weather: pd.DataFrame, today: date,
                  window_days: int) -> Snapshot:
     """Evidently's drift report: the inputs of the last window_days target days forecast, against
-    the inputs of the snapshot's holdout, the weeks the champion was last judged on."""
+    the inputs of the snapshot's holdout. That reference is fixed on purpose: it is the six weeks
+    the first champion was judged on, and it doesn't move when a retrain on live data does."""
     last = today + timedelta(days=1)
     recent = log.loc[log["target_day"].between(last - timedelta(days=window_days - 1), last), features.KEYS]
     first_held = snapshot.END - timedelta(days=model.settings()["holdout_days"] - 1)
