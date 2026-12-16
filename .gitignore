@@ -13,3 +13,5 @@ mlartifacts/
 data/live/
 mlflow.db
 gx/
+predictions/
+reports/

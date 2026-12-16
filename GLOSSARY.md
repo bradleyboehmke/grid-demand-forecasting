@@ -80,6 +80,10 @@ _Avoid_: Core operator, active operator
 The fixed, committed copy of raw demand and weather data that lessons and labs reproduce against, re-cut between terms.
 _Avoid_: Dataset, sample, extract
 
+**Prediction log**:
+The record of every forecast the system made: for each operator and target hour, the model forecast, the served forecast, the champion version that made it and the day it was issued, and, once scored, the actuals and the operator forecast. Each target day is forecast once and each hour scored once.
+_Avoid_: Predictions table, forecast history
+
 ### Human review
 
 **Review queue**:

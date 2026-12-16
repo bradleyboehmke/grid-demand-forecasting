@@ -8,3 +8,4 @@ The choices labs change.
 | `model.yaml` | The model's fixed LightGBM settings and the holdout length, which is also the promotion gate's window |
 | `validation.yaml` | Raw validation: each operator's plausible demand, the SRP forecast check, and the batch rules that stop the pipeline |
 | `gate.yaml` | The promotion gate: how much worse any gated operator may get than under the champion |
+| `monitoring.yaml` | How many recent target days the daily drift and performance reports look at |

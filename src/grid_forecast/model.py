@@ -1,7 +1,8 @@
 """The level-0 model: one LightGBM model across all operators, with fixed settings.
 
 Settings live in config/model.yaml. The model predicts demand in MW for each target hour
-from features.FEATURES; a person saves it to a file, and serving loads that file.
+from features.FEATURES. At level 0 a person saves it to a file; at level 1 the registry
+keeps it, and the daily batch job forecasts with the champion.
 """
 
 from __future__ import annotations
@@ -51,7 +52,7 @@ def load(path: Path) -> lgb.Booster:
 
 
 def forecast(booster: lgb.Booster, day: date, demand: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
-    """The model forecast for every target hour of one target day.
+    """The model forecast for every target hour of one target day, with the naive forecast beside it.
 
     Raises ValueError if the weather forecast or recent demand the features need is missing,
     rather than forecasting from gaps.
@@ -68,4 +69,5 @@ def forecast(booster: lgb.Booster, day: date, demand: pd.DataFrame, weather: pd.
     out = rows[features.KEYS].copy()
     out["operator"] = out["operator"].astype(str)
     out["model_forecast"] = predict(booster, rows)
+    out["naive_forecast"] = rows[features.NAIVE].to_numpy()
     return out
