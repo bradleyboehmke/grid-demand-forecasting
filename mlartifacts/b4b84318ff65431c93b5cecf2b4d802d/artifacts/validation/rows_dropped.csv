@@ -1,0 +1,7 @@
+operator,demand_missing,demand_implausible,demand_off_operator_forecast,dropped,rows
+CAISO,175,0,0,175,26688
+ERCOT,72,0,0,72,26688
+NEVP,49,39,0,88,26688
+PJM,143,0,0,143,26688
+PSCO,144,7,0,151,26688
+SRP,75,0,938,1013,26688
