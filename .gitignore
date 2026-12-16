@@ -11,3 +11,5 @@ mlruns/
 mlartifacts/
 .env
 data/live/
+mlflow.db
+gx/

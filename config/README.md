@@ -5,4 +5,6 @@ The choices labs change.
 | File | Holds |
 |---|---|
 | `operators.yaml` | The six operators: EIA code, time zone, weather point, and whether each counts in the promotion gate |
-| `model.yaml` | The level-0 model's fixed LightGBM settings and the holdout length |
+| `model.yaml` | The model's fixed LightGBM settings and the holdout length, which is also the promotion gate's window |
+| `validation.yaml` | Raw validation: each operator's plausible demand, the SRP forecast check, and the batch rules that stop the pipeline |
+| `gate.yaml` | The promotion gate: how much worse any gated operator may get than under the champion |
