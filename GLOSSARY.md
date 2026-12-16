@@ -63,7 +63,7 @@ The model currently making model forecasts.
 _Avoid_: Production model, current model, live model
 
 **Candidate**:
-A newly trained model waiting to be compared with the champion. It becomes champion only through the promotion gate and a person's approval.
+A newly trained model waiting to be compared with the champion. It becomes champion only through the promotion gate, and from level 2 only with a person's approval too.
 _Avoid_: Challenger, new model
 
 **Promotion gate**:

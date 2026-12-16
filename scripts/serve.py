@@ -5,7 +5,8 @@
 The default target day is tomorrow, as the issue time (13:00 US Eastern) sees it. For a
 day after the snapshot, run `python -m grid_forecast.refresh` first, so data/live holds
 recent demand and the weather forecast. This script exists only at level 0: level 1
-replaces it with a scheduled pipeline.
+replaces it with a scheduled pipeline. It reads the level-0 model file, never the
+registry's champion, which `python -m grid_forecast.pipeline` trains and promotes.
 """
 
 from __future__ import annotations

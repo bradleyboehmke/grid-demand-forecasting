@@ -2,7 +2,7 @@
 
 Each day at the issue time, this system forecasts every target hour of the next target day's electricity demand for six U.S. grid operators. Once the actuals arrive, it scores each forecast against them and against the operator forecast. It is the reference system for the [Designing ML Systems path](https://github.com/bradleyboehmke/ds-ai-field-guide) and BANA 7075. Terms like *operator*, *issue time* and *champion* are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
-> **Status: level 0.** The manual notebooks, a saved model file and a serving script. The pipeline (level 1) and level 2 arrive in later steps ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
+> **Status: level 1, in progress.** Level 0 is done and tagged `level-0-manual`. Level 1's training pipeline is here; its daily batch prediction, monitoring and schedule arrive next, and level 2 after that ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
 
 ## Maturity levels
 
@@ -57,9 +57,39 @@ uv run python -m grid_forecast.refresh
 uv run python scripts/serve.py
 ```
 
-The serving script exists only at level 0. Level 1 replaces it with a scheduled pipeline, so it survives in the `level-0-manual` tag.
+The serving script exists only at level 0. It reads `models/level0_lightgbm.txt`, never the level-1 registry's champion. Level 1's daily batch prediction replaces it, and then it survives in the `level-0-manual` tag.
 
 **What level 0 leaves to a person:** checking the data before training, recording which data and settings made the model file, deciding whether it is good enough to replace the last one, and running everything each day.
+
+## Level 1: pipeline (in progress)
+
+One command runs the training pipeline, from the snapshot to a registered, gated model:
+
+```bash
+uv run python -m grid_forecast.pipeline
+```
+
+In Colab, [`notebooks/05_pipeline.ipynb`](notebooks/05_pipeline.ipynb) runs it and walks through what each step found. Add `--live` to train on the refreshed data in `data/live/` too.
+
+| Step | Code | What it does |
+|---|---|---|
+| Ingest | [`data.py`](src/grid_forecast/data.py) | Reads the snapshot |
+| Validate raw | [`validation.py`](src/grid_forecast/validation.py) | Checks demand and weather with Great Expectations. Drops the demand hours that break a row rule and stops the run if a batch rule fails ([`config/validation.yaml`](config/validation.yaml)) |
+| Build features | [`features.py`](src/grid_forecast/features.py) | The same features as level 0 |
+| Validate features | [`validation.py`](src/grid_forecast/validation.py) | Checks the feature table, and stops the run if a check fails |
+| Train | [`model.py`](src/grid_forecast/model.py) | Trains a candidate on everything before the last six weeks |
+| Evaluate | [`evaluate.py`](src/grid_forecast/evaluate.py) | Scores the candidate and the champion on the last six weeks, with the naive and operator forecasts beside them, and applies the promotion gate ([`config/gate.yaml`](config/gate.yaml)) |
+| Register | [`registry.py`](src/grid_forecast/registry.py) | Logs the run to MLflow and adds the candidate to the registry. If it passed the gate, the `champion` alias moves to it |
+
+**Raw validation.** Row rules judge one operator's hour: demand must be reported and inside the operator's plausible range, and for SRP alone it must be within 30% of SRP's own forecast. An hour that breaks one is dropped before features are built, so it never trains a model or feeds a lag. On the snapshot they drop missing hours for every operator, NEVP's zeros and ten-times spikes, PSCO's negative hours, and about 740 SRP hours from 2026 where demand and forecast disagree. The forecast check is off for PSCO on purpose: PSCO's forecast is the broken number there, not its demand. Batch rules judge a whole table (columns, one row per operator and hour, hours 1 to 25, weather in range), and a failure stops the run. Every run writes Great Expectations' Data Docs, a small website of the results, to `gx/uncommitted/data_docs/local_site/index.html`.
+
+**The promotion gate.** Over the last six weeks, the candidate's MAPE averaged over the gated operators must be lower than the champion's, and no gated operator's MAPE may be more than 10% worse than the champion's (3.0% may rise to 3.3%, no further). The limit is relative so that it treats ERCOT's 3% and PSCO's 6% alike. At level 1 a candidate that passes becomes champion at once, and the first candidate becomes champion because there is none to beat. Level 2 adds a person's approval.
+
+**Where it keeps its state.** `mlflow.db` (runs and the registry), `mlartifacts/` (models and logged files) and `gx/` (Great Expectations and Data Docs) are written in the repository and not committed. Set `GRID_FORECAST_STATE` to keep them somewhere else. To browse runs and model versions:
+
+```bash
+uv run mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
 
 ## Get started
 
@@ -83,7 +113,7 @@ uv run pytest
 |---|---|
 | `src/grid_forecast/` | The pipeline code |
 | `notebooks/` | Notebooks, the Colab entry point |
-| `config/` | Operators, thresholds and model parameters: what labs change |
+| `config/` | Operators, validation rules, the promotion gate and model parameters: what labs change |
 | `models/` | The level-0 model file, saved by the train notebook |
 | `scripts/` | The level-0 serving script and the weather-point check |
 | `data/` | The committed snapshot (`data/snapshot/`) |
