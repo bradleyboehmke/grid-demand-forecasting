@@ -44,14 +44,14 @@ def champion(client: MlflowClient) -> tuple[lgb.Booster, str] | None:
         version = client.get_model_version_by_alias(MODEL_NAME, CHAMPION)
     except MlflowException:
         return None
-    return mlflow.lightgbm.load_model(_files_here(client, version.source)), str(version.version)
+    return mlflow.lightgbm.load_model(_artifacts_under_current_state(client, version.source)), str(version.version)
 
 
 def _local_path(uri: str) -> Path:
     return Path(unquote(urlparse(uri).path))
 
 
-def _files_here(client: MlflowClient, source: str) -> str:
+def _artifacts_under_current_state(client: MlflowClient, source: str) -> str:
     """The model's folder under the state folder the client is connected to now.
 
     source is the version's `models:/<model id>`. Its files sit at the same place under
@@ -63,6 +63,14 @@ def _files_here(client: MlflowClient, source: str) -> str:
     inside = _local_path(logged.artifact_location).relative_to(written_root)
     state = Path(client.tracking_uri.removeprefix("sqlite:///")).parent  # as connect() set it
     return str(state / "mlartifacts" / inside)
+
+
+def require_champion(state_dir: Path) -> tuple[lgb.Booster, str]:
+    """The champion of the registry in state_dir; raises RuntimeError if there is none yet."""
+    current = champion(connect(state_dir))
+    if current is None:
+        raise RuntimeError("The registry has no champion yet. Run `python -m grid_forecast.pipeline` first.")
+    return current
 
 
 def register(booster: lgb.Booster) -> str:

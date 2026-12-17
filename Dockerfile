@@ -36,7 +36,7 @@ COPY README.md LICENSE ./
 COPY src/ src/
 COPY config/ config/
 COPY data/snapshot/ data/snapshot/
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev  # installs the project editable, so config/ and data/ resolve under /app
 
 EXPOSE 8000
 CMD ["uvicorn", "grid_forecast.api:app", "--host", "0.0.0.0", "--port", "8000"]

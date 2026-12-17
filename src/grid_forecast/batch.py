@@ -118,18 +118,11 @@ def _run(today: date, champion: tuple[lgb.Booster, str], demand: pd.DataFrame, w
     return day
 
 
-def _champion(state: Path) -> tuple[lgb.Booster, str]:
-    current = registry.champion(registry.connect(state))
-    if current is None:
-        raise RuntimeError("The registry has no champion yet. Run `python -m grid_forecast.pipeline` first.")
-    return current
-
-
 def daily(today: date | None = None, state: Path | None = None, live: bool = False,
           loaded: tuple[pd.DataFrame, pd.DataFrame] | None = None, reports: bool = True) -> Day:
     """One day's run. loaded is (demand, weather) from data.load, if it's already in memory."""
     state = state or pipeline.state_dir()
-    champion = _champion(state)
+    champion = registry.require_champion(state)
     demand, weather = loaded or data.load(live=live)
     return _run(today or issue_date(), champion, demand, weather, state, reports)
 
@@ -142,7 +135,7 @@ def backfill(first: date, last: date, state: Path | None = None, live: bool = Fa
     job on the snapshot: the way to see monitoring work without waiting for real days.
     """
     state = state or pipeline.state_dir()
-    champion = _champion(state)
+    champion = registry.require_champion(state)
     demand, weather = loaded or data.load(live=live)
     days = pd.date_range(first, last).date
     return [_run(d, champion, demand, weather, state, reports=d == last) for d in days]

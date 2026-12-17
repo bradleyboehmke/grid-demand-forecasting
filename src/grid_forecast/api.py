@@ -11,7 +11,8 @@ So it answers for any target hour whose weather forecast and demand from 48 hour
 are on hand, and its answer for tomorrow matches the daily job's.
 
 At startup it loads the registry's champion from the state folder (the repository, or
-the folder GRID_FORECAST_STATE names), and keeps it until it restarts. Requests are not
+the folder GRID_FORECAST_STATE names), and the data, and keeps both until it restarts:
+restart it after a promotion or a refresh. Requests are not
 written to the prediction log: the daily job's forecast is the one the system stands
 behind.
 """
@@ -46,6 +47,8 @@ class ForecastRequest(BaseModel):
 
 
 class ForecastResponse(BaseModel):
+    """The champion's model forecast for the requested target hour, with the naive forecast beside it."""
+
     operator: str
     target_day: date
     hour: int
@@ -56,6 +59,8 @@ class ForecastResponse(BaseModel):
 
 
 class Health(BaseModel):
+    """The service is up, and which champion version it loaded."""
+
     status: str
     model_version: str
 
@@ -65,10 +70,7 @@ def create_app(state: Path | None = None, loaded: tuple[pd.DataFrame, pd.DataFra
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        current = registry.champion(registry.connect(state or pipeline.state_dir()))
-        if current is None:
-            raise RuntimeError("The registry has no champion yet. Run `python -m grid_forecast.pipeline` first.")
-        app.state.champion = current
+        app.state.champion = registry.require_champion(state or pipeline.state_dir())
         app.state.demand, app.state.weather = loaded or data.load(live=True)
         app.state.days = {}  # target day -> that day's forecast for every operator
         yield
@@ -90,10 +92,10 @@ def create_app(state: Path | None = None, loaded: tuple[pd.DataFrame, pd.DataFra
             except ValueError as e:
                 raise HTTPException(status_code=404, detail=str(e)) from e
             app.state.days[request.target_day] = day
-        mine = day.loc[day["operator"] == request.operator.value]
-        row = mine.loc[mine["hour"] == request.hour]
+        operator_hours = day.loc[day["operator"] == request.operator.value]
+        row = operator_hours.loc[operator_hours["hour"] == request.hour]
         if row.empty:
-            raise HTTPException(status_code=422, detail=f"{request.target_day} has {len(mine)} target hours for "
+            raise HTTPException(status_code=422, detail=f"{request.target_day} has {len(operator_hours)} target hours for "
                                                         f"{request.operator.value}; there is no hour {request.hour}.")
         row = row.iloc[0]
         return ForecastResponse(operator=request.operator.value, target_day=request.target_day, hour=request.hour,

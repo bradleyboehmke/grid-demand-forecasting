@@ -137,7 +137,7 @@ curl -X POST localhost:8000/forecast -H 'content-type: application/json' \
   -d '{"operator": "ERCOT", "target_day": "2026-11-30", "hour": 18}'
 ```
 
-The answer carries the model forecast and the naive forecast in MW, the hour's end in UTC, and the champion's version. Hour 25 exists only on the day daylight saving time ends. A target day whose weather forecast or recent demand isn't on hand gets a 404 that says to run the refresh. The service loads the champion when it starts, from the same state folder as the pipeline, so run the training pipeline first, and restart the service after a promotion. Its answers aren't written to the prediction log: the daily job's forecast is the one the system stands behind. `GET /health` names the champion's version.
+The answer carries the model forecast and the naive forecast in MW, the hour's end in UTC, and the champion's version. Hour 25 exists only on the day daylight saving time ends. A target day whose weather forecast or recent demand isn't on hand gets a 404 that says to run the refresh. The service loads the champion when it starts, from the same state folder as the pipeline, so run the training pipeline first. It keeps the champion and the data it loaded until it restarts, so restart it after a promotion or a refresh. Its answers aren't written to the prediction log: the daily job's forecast is the one the system stands behind. `GET /health` names the champion's version.
 
 In a notebook, `fastapi.testclient.TestClient(api.app)` calls the API with no server.
 

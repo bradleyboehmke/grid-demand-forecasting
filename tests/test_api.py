@@ -90,6 +90,6 @@ def test_the_service_needs_a_champion(tmp_path, snapshot_data):
             pass
 
 
-def test_docs_load(client):
+def test_the_docs_list_the_forecast_endpoint(client):
     assert client.get("/docs").status_code == 200
     assert "/forecast" in client.get("/openapi.json").json()["paths"]
