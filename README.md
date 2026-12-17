@@ -2,7 +2,7 @@
 
 Each day at the issue time, this system forecasts every target hour of the next target day's electricity demand for six U.S. grid operators. Once the actuals arrive, it scores each forecast against them and against the operator forecast. It is the reference system for the [Designing ML Systems path](https://github.com/bradleyboehmke/ds-ai-field-guide) and BANA 7075. Terms like *operator*, *issue time* and *champion* are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
-> **Status: level 1.** Level 0 is tagged `level-0-manual` and level 1 `level-1-pipeline`. Level 2 comes next ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
+> **Status: level 1.** Level 0 is tagged `level-0-manual` and level 1 `level-1-pipeline`. Level 2 is under way: tests, CI, the API and its container are in ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
 
 ## Maturity levels
 
@@ -114,6 +114,44 @@ Only this repository runs the schedule: the job is guarded by `if: github.reposi
 
 **What level 1 leaves to a person:** reading the reports and acting on them, and deciding whether a day's forecast looks wrong. The gate promotes a Monday candidate on its own; nobody approves it. Level 2 adds a review queue, a monitoring app, tests and a container, and a person's approval for each promotion.
 
+## Level 2: tests, CI, a container and an API
+
+Level 2 is being built ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)). So far it has a test suite that CI runs, an API that forecasts on request, and a container for it.
+
+### Tests and CI
+
+`uv run pytest` runs the tests in `tests/`, which cover each module in `src/grid_forecast/`, the notebooks, the config and the workflows. [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and every push to `main`. Its `test` job installs from the lock, checks that `requirements.txt` matches it, and runs the tests. Its `container` job builds the image, starts it with the level-0 model registered as champion, and asks it for a forecast.
+
+### The API
+
+[`api.py`](src/grid_forecast/api.py) serves the champion's model forecast for one operator's target hour. Start it, then open `/docs` (in a Codespace, port 8000 is forwarded):
+
+```bash
+uv run uvicorn grid_forecast.api:app --port 8000
+```
+
+A request names an operator, a target day and a target hour, and nothing else; anything more is refused with a 422. The service builds the features itself, with the same code as training and the daily batch job, from the snapshot plus `data/live/`:
+
+```bash
+curl -X POST localhost:8000/forecast -H 'content-type: application/json' \
+  -d '{"operator": "ERCOT", "target_day": "2026-11-30", "hour": 18}'
+```
+
+The answer carries the model forecast and the naive forecast in MW, the hour's end in UTC, and the champion's version. Hour 25 exists only on the day daylight saving time ends. A target day whose weather forecast or recent demand isn't on hand gets a 404 that says to run the refresh. The service loads the champion when it starts, from the same state folder as the pipeline, so run the training pipeline first. It keeps the champion and the data it loaded until it restarts, so restart it after a promotion or a refresh. Its answers aren't written to the prediction log: the daily job's forecast is the one the system stands behind. `GET /health` names the champion's version.
+
+In a notebook, `fastapi.testclient.TestClient(api.app)` calls the API with no server.
+
+### The container
+
+The [`Dockerfile`](Dockerfile) packages the API with the code, `config/` and the snapshot. The model isn't in the image: mount a state folder that holds a registry with a champion at `/state`, such as the repository after the training pipeline has run, or a checkout of the `live` branch:
+
+```bash
+docker build -t grid-forecast .
+docker run --rm -p 8000:8000 -v "$PWD:/state" grid-forecast
+```
+
+Add `-v "$PWD/data/live:/app/data/live"` to serve days after the snapshot. MLflow records where each model's files are as an absolute path; the registry loads the champion from wherever its state folder is now, so a folder written on the schedule's runner and mounted at `/state` still works.
+
 ## Get started
 
 **Colab:** open a notebook from its badge in [`notebooks/`](notebooks/README.md) and run it top to bottom. Its first cell clones the repository and installs `requirements-colab.txt`.
@@ -141,6 +179,7 @@ uv run pytest
 | `scripts/` | The weather-point check |
 | `data/` | The committed snapshot (`data/snapshot/`) |
 | `tests/` | pytest tests |
+| `Dockerfile` | The API's container |
 | `docs/` | Model card, design document, architecture diagrams and ADRs |
 
 ## Data
