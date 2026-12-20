@@ -19,7 +19,7 @@ The calendar day being forecast: the day after the issue time, in the operator's
 _Avoid_: Forecast day, prediction date, horizon
 
 **Target hour**:
-One of the 24 hours of a target day, numbered 1–24 as EIA numbers them.
+One of the hours of a target day, numbered from 1 as EIA numbers them in the operator's local time: 24 of them, or 23 and 25 on the days daylight saving time starts and ends.
 _Avoid_: Timestep, period
 
 ### Forecasts and their yardsticks

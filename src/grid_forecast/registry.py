@@ -5,11 +5,18 @@ the `champion` alias points to makes the model forecasts; promoting a candidate 
 the alias, and the earlier versions stay. Everything lives under one folder (the
 repository, unless GRID_FORECAST_STATE names another): mlflow.db and mlartifacts/.
 Browse it with `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
+
+MLflow records where each model's files are as an absolute path, so a state folder
+written in one place (the daily workflow's runner, which commits it to the `live`
+branch) and read in another (a clone of `live`, or the container's /state mount) would
+point at files that aren't there. The champion is loaded from the state folder the
+client is connected to instead, wherever that is now.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 import lightgbm as lgb
 import mlflow
@@ -37,7 +44,33 @@ def champion(client: MlflowClient) -> tuple[lgb.Booster, str] | None:
         version = client.get_model_version_by_alias(MODEL_NAME, CHAMPION)
     except MlflowException:
         return None
-    return mlflow.lightgbm.load_model(f"models:/{MODEL_NAME}@{CHAMPION}"), str(version.version)
+    return mlflow.lightgbm.load_model(_artifacts_under_current_state(client, version.source)), str(version.version)
+
+
+def _local_path(uri: str) -> Path:
+    return Path(unquote(urlparse(uri).path))
+
+
+def _artifacts_under_current_state(client: MlflowClient, source: str) -> str:
+    """The model's folder under the state folder the client is connected to now.
+
+    source is the version's `models:/<model id>`. Its files sit at the same place under
+    mlartifacts/ wherever the state folder is, but MLflow keeps the absolute path from
+    where it was written.
+    """
+    logged = client.get_logged_model(source.removeprefix("models:/"))
+    written_root = _local_path(client.get_experiment(logged.experiment_id).artifact_location)
+    inside = _local_path(logged.artifact_location).relative_to(written_root)
+    state = Path(client.tracking_uri.removeprefix("sqlite:///")).parent  # as connect() set it
+    return str(state / "mlartifacts" / inside)
+
+
+def require_champion(state_dir: Path) -> tuple[lgb.Booster, str]:
+    """The champion of the registry in state_dir; raises RuntimeError if there is none yet."""
+    current = champion(connect(state_dir))
+    if current is None:
+        raise RuntimeError("The registry has no champion yet. Run `python -m grid_forecast.pipeline` first.")
+    return current
 
 
 def register(booster: lgb.Booster) -> str:
