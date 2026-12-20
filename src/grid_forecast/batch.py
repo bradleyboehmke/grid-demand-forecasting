@@ -1,6 +1,6 @@
 """Level 1's daily batch job: forecast the next target day with the champion, and score the days before it.
 
-    python -m grid_forecast.batch [--live] [--today YYYY-MM-DD] [--no-reports]
+    python -m grid_forecast.batch [--live] [--today YYYY-MM-DD] [--since YYYY-MM-DD] [--no-reports]
 
 Run at the issue time, 13:00 US Eastern, each day. `today` is that day's date in US
 Eastern time (by default, now), and the target day is the day after. One run:
@@ -19,6 +19,9 @@ keeps the naive forecast and, once scored, the actuals and the operator forecast
 Everything is written in the pipeline's state folder (the repository, or the folder
 GRID_FORECAST_STATE names): predictions/prediction_log.parquet and reports/. For a day
 after the snapshot, run `python -m grid_forecast.refresh` first and pass --live.
+
+--since replays the job for each day from that date through --today, as backfill does:
+the way to fill a prediction log on the snapshot for the monitoring app and review queue.
 """
 
 from __future__ import annotations
@@ -128,8 +131,9 @@ def daily(today: date | None = None, state: Path | None = None, live: bool = Fal
 
 
 def backfill(first: date, last: date, state: Path | None = None, live: bool = False,
-             loaded: tuple[pd.DataFrame, pd.DataFrame] | None = None) -> list[Day]:
-    """The daily job as it would have run on each day first..last, with reports on the last day only.
+             loaded: tuple[pd.DataFrame, pd.DataFrame] | None = None, reports: bool = True) -> list[Day]:
+    """The daily job as it would have run on each day first..last, with reports on the last day only
+    (none if reports is False).
 
     Forecasts use only what was available at each day's issue time, so this replays the
     job on the snapshot: the way to see monitoring work without waiting for real days.
@@ -138,7 +142,7 @@ def backfill(first: date, last: date, state: Path | None = None, live: bool = Fa
     champion = registry.require_champion(state)
     demand, weather = loaded or data.load(live=live)
     days = pd.date_range(first, last).date
-    return [_run(d, champion, demand, weather, state, reports=d == last) for d in days]
+    return [_run(d, champion, demand, weather, state, reports=reports and d == last) for d in days]
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -147,13 +151,23 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--today", type=date.fromisoformat, default=None,
                         help="the issue time's date (default: today in US Eastern time); 2026-11-29 forecasts "
                              "the snapshot's last day")
+    parser.add_argument("--since", type=date.fromisoformat, default=None,
+                        help="replay the job for each day from this date through --today, reports on the last only")
     parser.add_argument("--no-reports", action="store_true", help="skip the Evidently reports")
     args = parser.parse_args(argv)
     try:
-        day = daily(args.today, live=args.live, reports=not args.no_reports)
+        if args.since:
+            days = backfill(args.since, args.today or issue_date(), live=args.live, reports=not args.no_reports)
+        else:
+            days = [daily(args.today, live=args.live, reports=not args.no_reports)]
     except (RuntimeError, ValueError) as e:
         parser.exit(1, f"{e}\n")
-    print(f"Scored {day.scored} hours of earlier forecasts.")
+    if not days:
+        parser.exit(1, "--since must not be after --today\n")
+    day = days[-1]
+    if len(days) > 1:
+        print(f"Replayed the job for {len(days)} days, {days[0].today} to {day.today}.")
+    print(f"Scored {sum(d.scored for d in days)} hours of earlier forecasts.")
     note = " (already forecast; left as it was)" if day.already_forecast else ""
     print(f"Model forecast (MW) by champion version {day.model_version} for target day {day.target_day}{note}, "
           "by target hour:")

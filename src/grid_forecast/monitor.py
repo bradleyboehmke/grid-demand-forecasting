@@ -51,6 +51,20 @@ def performance(log: pd.DataFrame, today: date, window_days: int) -> pd.DataFram
     return out
 
 
+def daily_errors(log: pd.DataFrame) -> pd.DataFrame:
+    """MAPE (%) of each target day scored so far, by operator, for the model and served forecasts
+    and both yardsticks: one row per operator, target day and forecast, all on the same hours."""
+    rows = _operators(log.loc[log["actual"] > 0].dropna(subset=list(FORECASTS.values())))
+    errors = rows[list(FORECASTS.values())].sub(rows["actual"], axis=0).abs().div(rows["actual"], axis=0) * 100
+    errors = errors.rename(columns={v: k for k, v in FORECASTS.items()})
+    errors[["operator", "target_day"]] = rows[["operator", "target_day"]]
+    grouped = errors.groupby(["operator", "target_day"], observed=True)
+    out = grouped[list(FORECASTS)].mean().assign(hours=grouped.size()).reset_index()
+    out = out.melt(id_vars=["operator", "target_day", "hours"], var_name="forecast", value_name="mape")
+    out["operator"] = out["operator"].astype(str)
+    return out[["operator", "target_day", "forecast", "mape", "hours"]]
+
+
 def performance_report(log: pd.DataFrame, today: date, window_days: int) -> Snapshot:
     """Evidently's regression report for each forecast, on the scored hours of the window."""
     rows = scored(log, today, window_days)
