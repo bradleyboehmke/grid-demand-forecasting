@@ -87,3 +87,11 @@ def test_accept_from_the_queue_is_logged_and_leaves_the_served_forecast(state):
     assert review.read_reviews(state)["decision"].tolist() == ["accept"]
     log = batch.read_log(state)
     assert log["served_forecast"].equals(log["model_forecast"])
+
+
+def test_the_monitoring_page_works_with_one_scored_day(replayed, tmp_path, monkeypatch):
+    log = batch.read_log(replayed)
+    batch.write_log(log.loc[log["target_day"] == date(2026, 11, 17)], tmp_path)
+    monkeypatch.setenv("GRID_FORECAST_STATE", str(tmp_path))
+    at = _run()
+    assert at.dataframe[0].value["days"].max() == 1

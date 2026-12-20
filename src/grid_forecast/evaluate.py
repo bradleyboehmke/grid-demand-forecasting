@@ -11,15 +11,21 @@ import yaml
 from grid_forecast import config
 
 
+def percentage_errors(rows: pd.DataFrame, forecasts: list[str], actual: str = "demand") -> pd.DataFrame:
+    """Absolute percentage error of each forecast column, for the hours every forecast can be scored on:
+    actuals above zero and a value from every forecast. Zero or missing actuals can't be scored as a
+    percentage. Indexed like rows."""
+    scored = rows.loc[(rows[actual] > 0) & rows[forecasts].notna().all(axis=1)]
+    return scored[forecasts].sub(scored[actual], axis=0).abs().div(scored[actual], axis=0) * 100
+
+
 def mape_by_operator(rows: pd.DataFrame, forecasts: list[str], actual: str = "demand") -> pd.DataFrame:
     """MAPE in percent for each forecast column, one row per operator, plus the hours scored.
 
-    Every forecast is scored on the same hours: those with actuals above zero and a value
-    from every forecast. Zero or missing actuals can't be scored as a percentage.
+    Every forecast is scored on the same hours (percentage_errors).
     """
-    scored = rows.loc[(rows[actual] > 0) & rows[forecasts].notna().all(axis=1)]
-    errors = scored[forecasts].sub(scored[actual], axis=0).abs().div(scored[actual], axis=0) * 100
-    errors["operator"] = scored["operator"]
+    errors = percentage_errors(rows, forecasts, actual)
+    errors["operator"] = rows.loc[errors.index, "operator"]
     grouped = errors.groupby("operator", observed=True, sort=False)
     out = grouped[forecasts].mean()
     out["hours"] = grouped.size()

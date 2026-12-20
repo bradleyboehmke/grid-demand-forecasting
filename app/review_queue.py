@@ -23,6 +23,11 @@ if "decided" in st.session_state:
     st.success(st.session_state.pop("decided"))
 
 waiting = review.queue(log, demand, reviews, threshold)
+uncompared = review.differences(log, demand).query("hours_compared == 0")
+if not uncompared.empty:
+    days = ", ".join(f"{o} {t}" for o, t in zip(uncompared["operator"], uncompared["target_day"]))
+    st.warning(f"No operator forecast on hand for {days}, so it can't be compared yet. Run "
+               "`python -m grid_forecast.refresh` after EIA posts it, before the issue time.")
 if waiting.empty:
     st.write("Nothing is waiting for review.")
 else:

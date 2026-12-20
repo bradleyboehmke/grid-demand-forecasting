@@ -19,8 +19,8 @@ first, last = daily["target_day"].min(), daily["target_day"].max()
 st.caption(f"Target days scored: {first} to {last}. Errors are MAPE (%) against actuals as first reported. "
            "The served forecast differs from the model forecast only where a review overrode it.")
 
-window = st.slider("Target days in the table", 1, (last - first).days + 1,
-                   min((last - first).days + 1, monitor.settings()["window_days"]))
+span = (last - first).days + 1
+window = st.slider("Target days in the table", 1, span, min(span, monitor.settings()["window_days"])) if span > 1 else 1
 table = monitor.performance(log, today=last + timedelta(days=1), window_days=window)
 st.subheader(f"MAPE by operator, last {window} target days scored")
 st.dataframe(table, column_config={c: st.column_config.NumberColumn(format="%.2f") for c in monitor.FORECASTS})

@@ -27,7 +27,8 @@ def log() -> pd.DataFrame:
     return batch.read_log(state())
 
 
-@st.cache_data(show_spinner="Loading demand data")
+@st.cache_data(ttl="10m", show_spinner="Loading demand data")
 def demand() -> pd.DataFrame:
-    """The snapshot plus data/live: the actuals and the operator forecasts posted so far."""
+    """The snapshot plus data/live: the actuals and the operator forecasts posted so far.
+    Kept ten minutes, so a refresh shows up without restarting the app."""
     return data.load(live=True)[0]

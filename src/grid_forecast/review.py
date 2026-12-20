@@ -2,8 +2,9 @@
 
 For each target day in the prediction log that isn't scored yet, each operator's day is
 compared with the operator forecast EIA has posted for it (before the issue time). A day
-whose difference is above the threshold in config/review.yaml waits in the queue. One
-review covers one operator's whole target day:
+whose difference is above the threshold in config/review.yaml waits in the queue. The model
+forecast is served until a person decides; a day nobody reviews leaves the queue once it is
+scored. One review covers one operator's whole target day:
 
 - accept: the model forecast stays the served forecast.
 - override: the operator forecast becomes the served forecast for every hour of that
@@ -23,14 +24,12 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from grid_forecast import batch, config
+from grid_forecast import batch, config, evaluate, monitor
 
 SETTINGS_FILE = config.CONFIG_DIR / "review.yaml"
 REVIEWS_FILE = Path("predictions") / "reviews.parquet"
 REVIEW_COLUMNS = ["operator", "target_day", "decision", "difference", "reviewer", "decided_at"]
 DECISIONS = ("accept", "override")
-HOURLY = {"model forecast": "model_forecast", "served forecast": "served_forecast",
-          "naive forecast": "naive_forecast", "operator forecast": "operator_forecast"}
 
 
 def settings(path: Path = SETTINGS_FILE) -> dict:
@@ -52,7 +51,7 @@ def _posted(log: pd.DataFrame, demand: pd.DataFrame) -> pd.Series:
     return pd.Series(posted.reindex(at).to_numpy(dtype=float), index=log.index)
 
 
-def _open(log: pd.DataFrame) -> pd.DataFrame:
+def _unscored_days(log: pd.DataFrame) -> pd.DataFrame:
     """Rows of operator target days that have no hour scored yet."""
     scored = log.groupby(["operator", "target_day"])["actual"].transform(lambda a: a.notna().any())
     return log.loc[~scored.astype(bool)]
@@ -61,7 +60,7 @@ def _open(log: pd.DataFrame) -> pd.DataFrame:
 def differences(log: pd.DataFrame, demand: pd.DataFrame) -> pd.DataFrame:
     """For each operator target day not yet scored: its difference from the operator forecast (%),
     with the hours it has and the hours that could be compared. NaN when none could."""
-    rows = _open(log).copy()
+    rows = _unscored_days(log).copy()
     rows["posted"] = _posted(rows, demand)
     rows["gap"] = (rows["model_forecast"] - rows["posted"]).abs() / rows["model_forecast"] * 100
     grouped = rows.groupby(["target_day", "operator"], sort=False)
@@ -87,7 +86,7 @@ def hourly(log: pd.DataFrame, demand: pd.DataFrame, operator: str, target_day: d
     """One operator target day, hour by hour: the model, served, naive and operator forecasts."""
     rows = log.loc[(log["operator"] == operator) & (log["target_day"] == target_day)].sort_values("hour")
     rows = rows.assign(operator_forecast=rows["operator_forecast"].fillna(_posted(rows, demand)))
-    return rows.rename(columns={v: k for k, v in HOURLY.items()})[["hour", "time_utc", *HOURLY]].reset_index(drop=True)
+    return rows.rename(columns=monitor.BY_COLUMN)[["hour", "time_utc", *monitor.FORECASTS]].reset_index(drop=True)
 
 
 def decide(state: Path, demand: pd.DataFrame, operator: str, target_day: date, decision: str,
@@ -100,24 +99,24 @@ def decide(state: Path, demand: pd.DataFrame, operator: str, target_day: date, d
     if decision not in DECISIONS:
         raise ValueError(f"A review decides accept or override, not {decision!r}.")
     log = batch.read_log(state)
-    mine = (log["operator"] == operator) & (log["target_day"] == target_day)
-    if not mine.any():
+    day = (log["operator"] == operator) & (log["target_day"] == target_day)
+    if not day.any():
         raise ValueError(f"{operator} on {target_day} is not in the prediction log.")
-    if log.loc[mine, "actual"].notna().any():
+    if log.loc[day, "actual"].notna().any():
         raise ValueError(f"{operator} on {target_day} is already scored, so it can't be reviewed.")
     reviews = read_reviews(state)
     if ((reviews["operator"] == operator) & (reviews["target_day"] == target_day)).any():
         raise ValueError(f"{operator} on {target_day} was already reviewed.")
-    d = differences(log.loc[mine], demand)
+    difference = differences(log.loc[day], demand)["difference"].iloc[0]
     if decision == "override":
-        posted = _posted(log.loc[mine], demand)
+        posted = _posted(log.loc[day], demand)
         if posted.isna().all():
             raise ValueError(f"{operator} on {target_day} has no operator forecast to serve.")
-        have = posted.dropna()
-        log.loc[have.index, "served_forecast"] = have
+        posted = posted.dropna()
+        log.loc[posted.index, "served_forecast"] = posted
         batch.write_log(log, state)
     entry = {"operator": operator, "target_day": target_day, "decision": decision,
-             "difference": float(d["difference"].iloc[0]), "reviewer": reviewer,
+             "difference": float(difference), "reviewer": reviewer,
              "decided_at": pd.Timestamp(now or datetime.now(timezone.utc))}
     new = pd.DataFrame([entry], columns=REVIEW_COLUMNS)
     reviews = new if reviews.empty else pd.concat([reviews, new], ignore_index=True)
@@ -132,11 +131,9 @@ def outcomes(log: pd.DataFrame, reviews: pd.DataFrame) -> pd.DataFrame:
     MAPE (%) of the model and served forecasts on the same hours."""
     keys = ["operator", "target_day"]
     rows = log.merge(reviews[[*keys, "decision"]], on=keys)
-    rows = rows.loc[(rows["actual"] > 0) & rows[["model_forecast", "served_forecast"]].notna().all(axis=1)]
-    columns = {"model forecast": "model_forecast", "served forecast": "served_forecast"}
-    errors = rows[list(columns.values())].sub(rows["actual"], axis=0).abs().div(rows["actual"], axis=0) * 100
-    errors = errors.rename(columns={v: k for k, v in columns.items()})
-    grouped = errors.groupby(rows["decision"])
-    out = grouped.mean()
+    errors = evaluate.percentage_errors(rows.rename(columns=monitor.BY_COLUMN), ["model forecast", "served forecast"],
+                                        actual="actual")
+    rows = rows.loc[errors.index]
+    out = errors.groupby(rows["decision"]).mean()
     out.insert(0, "days", rows.drop_duplicates([*keys, "decision"]).groupby("decision").size())
     return out.rename_axis("decision")
