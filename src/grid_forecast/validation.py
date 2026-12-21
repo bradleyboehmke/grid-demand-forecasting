@@ -31,7 +31,14 @@ RULES = ["demand_missing", "demand_implausible", "demand_off_operator_forecast"]
 
 
 class ValidationFailed(Exception):
-    """A batch rule failed: the data can't be trusted as a whole, so nothing trains on it."""
+    """A batch rule failed: the data can't be trusted as a whole, so nothing trains on it.
+
+    checks holds every check of the step that failed, as summary() gives them.
+    """
+
+    def __init__(self, message: str, checks: pd.DataFrame) -> None:
+        super().__init__(message)
+        self.checks = checks
 
 
 @dataclass(frozen=True)
@@ -176,7 +183,12 @@ class Validator:
 
     @property
     def data_docs(self) -> Path:
-        return self.gx_dir / "gx" / "uncommitted" / "data_docs" / "local_site" / "index.html"
+        return data_docs(self.gx_dir)
+
+
+def data_docs(gx_dir: Path) -> Path:
+    """The front page of Data Docs for the Great Expectations project in gx_dir."""
+    return gx_dir / "gx" / "uncommitted" / "data_docs" / "local_site" / "index.html"
 
 
 def summary(results: dict) -> pd.DataFrame:
@@ -225,7 +237,7 @@ def raw(hourly: pd.DataFrame, weather: pd.DataFrame, validator: Validator, r: Ru
     checks = summary(results)
     batch_failures = _failed({k: v for k, v in results.items() if k != "raw_demand_rows"})
     if batch_failures:
-        raise ValidationFailed("Raw data failed batch rules:\n  " + "\n  ".join(batch_failures))
+        raise ValidationFailed("Raw data failed batch rules:\n  " + "\n  ".join(batch_failures), checks)
     failures = row_failures(hourly, r)
     kept = hourly.loc[~failures.any(axis=1)].reset_index(drop=True)
     return RawResult(kept=kept, dropped=dropped_counts(hourly, failures), checks=checks)
@@ -234,8 +246,8 @@ def raw(hourly: pd.DataFrame, weather: pd.DataFrame, validator: Validator, r: Ru
 def feature_table(table: pd.DataFrame, validator: Validator) -> pd.DataFrame:
     """Validate the feature table; return its checks. Raises ValidationFailed if one fails."""
     results = validator.run("features", {"features": (features_suite(), table)})
-    failed = _failed(results)
+    checks, failed = summary(results), _failed(results)
     if failed:
-        raise ValidationFailed("Features failed validation:\n  " + "\n  ".join(failed))
-    return summary(results)
+        raise ValidationFailed("Features failed validation:\n  " + "\n  ".join(failed), checks)
+    return checks
 

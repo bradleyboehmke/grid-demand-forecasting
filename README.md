@@ -191,6 +191,14 @@ uv run python -m grid_forecast.promote 2 --approver "your name"
 
 Without `--await-approval`, the pipeline promotes as at level 1, so a fresh copy still goes from training to serving in one step.
 
+### Failure scenarios
+
+Five ways to break the system on purpose, for the labs of stages 2 to 5: an invalid-data batch that raw validation stops, a candidate that wins overall but fails the promotion gate, an API request shaped like the model's features, a drifted batch, and a cold snap that degrades the champion's forecasts. Each is one command, runs in a state folder of its own, and has a README saying what breaks and where to look ([`scenarios/`](scenarios/README.md)):
+
+```bash
+uv run python -m grid_forecast.scenarios cold-snap
+```
+
 ## Get started
 
 **Colab:** open a notebook from its badge in [`notebooks/`](notebooks/README.md) and run it top to bottom. Its first cell clones the repository and installs `requirements-colab.txt`.
@@ -218,6 +226,7 @@ uv run pytest
 | `src/grid_forecast/` | The pipeline code |
 | `app/` | The Streamlit app: monitoring and the review queue |
 | `notebooks/` | Notebooks, the Colab entry point |
+| `scenarios/` | Failure scenarios for labs: what each breaks and where to look |
 | `config/` | Operators, validation rules, the promotion gate, model parameters, monitoring and the review queue's threshold: what labs change |
 | `models/` | The level-0 model file, saved by the train notebook |
 | `scripts/` | The weather-point check, and `serve_all.sh`, which starts the MLflow UI, the API and the app |

@@ -15,3 +15,4 @@ mlflow.db
 gx/
 predictions/
 reports/
+scenarios/*/state/

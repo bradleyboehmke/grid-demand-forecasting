@@ -101,3 +101,9 @@ _Avoid_: Exceptions list, alerts, flags
 **Override**:
 A reviewer's choice to serve the operator forecast instead of the model forecast for one operator's target day. The alternative is to accept.
 _Avoid_: Adjustment, manual forecast, correction
+
+### Labs
+
+**Failure scenario**:
+A packaged way to break the system on purpose, run with one command in a state folder of its own, that fails at a known stage and has a README saying what breaks and where to look. Labs use them; lesson notebooks build small versions of their own.
+_Avoid_: Fault injection, chaos test, broken example
