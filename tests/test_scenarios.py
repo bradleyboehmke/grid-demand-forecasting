@@ -107,3 +107,16 @@ def test_the_command_runs_a_scenario_in_a_fresh_folder_of_its_own(tmp_path, monk
     assert "422" in out and "extra_forbidden" in out and str(folder) in out
     assert not (folder / "left over").exists() and (folder / "mlflow.db").exists()
     assert not (tmp_path / "mlflow.db").exists()  # the system's own registry is left alone
+
+
+@pytest.mark.parametrize("name, fixture, shows", [
+    ("drifted-batch", "drifted", ["cloud_cover", "columns drifted", "drift report"]),
+    ("cold-snap", "cold_snap", ["2025-01-20", "when judged", "performance report"]),
+])
+def test_the_command_prints_what_broke(name, fixture, shows, request, tmp_path, monkeypatch, capsys):
+    ran = request.getfixturevalue(fixture)  # the scenario already run, so the command only prints it
+    monkeypatch.setattr(scenarios, name.replace("-", "_"), lambda state: ran)
+    monkeypatch.setenv("GRID_FORECAST_STATE", str(tmp_path))
+    scenarios.main([name])
+    out = capsys.readouterr().out
+    assert all(s in out for s in shows)

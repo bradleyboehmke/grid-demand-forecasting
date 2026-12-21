@@ -208,12 +208,12 @@ def _api_schema_mismatch(state: Path) -> str:
 
 
 def _drifted_batch(state: Path) -> str:
-    drifted = drifted_batch(state)
-    drifted = drifted.drift["drifted"]
+    result = drifted_batch(state)
+    drifted = result.drift["drifted"]
     return (f"Drift in the model's inputs, last {monitor.settings()['window_days']} target days against the holdout:\n"
-            f"{drifted.drift.round(3).to_string()}\n\n{drifted.sum()} of {len(drifted)} columns drifted.\n\n"
-            f"Model forecast MAPE (%) over the same days:\n{drifted.performance['model forecast'].round(2).to_string()}"
-            "\n\n" + "\n".join(f"{name} report: {path}" for name, path in drifted.reports.items()))
+            f"{result.drift.round(3).to_string()}\n\n{drifted.sum()} of {len(drifted)} columns drifted.\n\n"
+            f"Model forecast MAPE (%) over the same days:\n{result.performance['model forecast'].round(2).to_string()}"
+            "\n\n" + "\n".join(f"{name} report: {path}" for name, path in result.reports.items()))
 
 
 def _cold_snap(state: Path) -> str:
