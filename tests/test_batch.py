@@ -103,3 +103,15 @@ def test_the_command_forecasts_the_snapshots_last_day(tmp_path, state, capsys, m
     monkeypatch.setenv("GRID_FORECAST_STATE", str(state))
     batch.main(["--today", "2026-11-29", "--no-reports"])
     assert "target day 2026-11-30" in capsys.readouterr().out
+
+
+def test_the_command_replays_each_day_since_a_date(tmp_path, state, capsys, monkeypatch):
+    replay = tmp_path / "replay"
+    replay.mkdir()
+    for name in ("mlflow.db", "mlartifacts"):
+        (replay / name).symlink_to(state / name)
+    monkeypatch.setenv("GRID_FORECAST_STATE", str(replay))
+    batch.main(["--since", "2026-11-27", "--today", "2026-11-29", "--no-reports"])
+    log = batch.read_log(replay)
+    assert sorted(set(log["target_day"])) == [date(2026, 11, 28), date(2026, 11, 29), date(2026, 11, 30)]
+    assert "target day 2026-11-30" in capsys.readouterr().out

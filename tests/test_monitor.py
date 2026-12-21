@@ -55,3 +55,18 @@ def test_the_reports_display_in_a_notebook(run):
     drift = monitor.drift_report(log, *data.load(), today=date(2026, 11, 29), window_days=14)
     performance = monitor.performance_report(log, today=date(2026, 11, 29), window_days=14)
     assert "<" in drift._repr_html_() and "<" in performance._repr_html_()
+
+
+def test_daily_errors_score_each_target_day_by_operator_for_every_forecast(run):
+    _, _, log = run
+    daily = monitor.daily_errors(log)
+    assert list(daily.columns) == ["operator", "target_day", "forecast", "mape", "hours"]
+    assert set(daily["forecast"]) == set(monitor.FORECASTS)
+    assert daily["target_day"].min() == date(2026, 11, 17) and daily["target_day"].max() == date(2026, 11, 28)
+    one = daily.loc[(daily["operator"] == "ERCOT") & (daily["target_day"] == date(2026, 11, 20))]
+    assert len(one) == 4 and one["hours"].eq(24).all() and one["mape"].between(0, 50).all()
+    # Over the window, the daily errors average to performance's MAPE when every day has the same hours.
+    window = monitor.performance(log, today=date(2026, 11, 29), window_days=14)
+    ercot = daily.loc[(daily["operator"] == "ERCOT") & (daily["forecast"] == "model forecast")]
+    assert (ercot["mape"] * ercot["hours"]).sum() / ercot["hours"].sum() == \
+        pytest.approx(window.loc["ERCOT", "model forecast"])

@@ -9,3 +9,4 @@ The choices labs change.
 | `validation.yaml` | Raw validation: each operator's plausible demand, the SRP forecast check, and the batch rules that stop the pipeline |
 | `gate.yaml` | The promotion gate: how much worse any gated operator may get than under the champion |
 | `monitoring.yaml` | How many recent target days the daily drift and performance reports look at |
+| `review.yaml` | The review queue's threshold: how far the model forecast may be from the operator forecast before a person reviews the day |

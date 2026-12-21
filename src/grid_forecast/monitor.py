@@ -22,6 +22,7 @@ from grid_forecast import config, evaluate, features, model, snapshot
 SETTINGS_FILE = config.CONFIG_DIR / "monitoring.yaml"
 FORECASTS = {"model forecast": "model_forecast", "served forecast": "served_forecast",
              "naive forecast": "naive_forecast", "operator forecast": "operator_forecast"}
+BY_COLUMN = {v: k for k, v in FORECASTS.items()}  # prediction-log column -> forecast name
 CALENDAR = ["operator", "hour", "day_of_week", "day_of_year", "holiday"]
 DRIFT_COLUMNS = [f for f in features.FEATURES if f not in CALENDAR]  # weather and lagged demand
 
@@ -43,12 +44,25 @@ def scored(log: pd.DataFrame, today: date, window_days: int) -> pd.DataFrame:
 def performance(log: pd.DataFrame, today: date, window_days: int) -> pd.DataFrame:
     """MAPE (%) by operator for the model and served forecasts and both yardsticks, on the same hours,
     with the number of target days and hours scored."""
-    rows = scored(log, today, window_days).rename(columns={v: k for k, v in FORECASTS.items()})
+    rows = scored(log, today, window_days).rename(columns=BY_COLUMN)
     out = evaluate.mape_by_operator(rows, list(FORECASTS), actual="actual")
     days = rows.groupby("operator", observed=True)["target_day"].nunique()
     out.insert(len(FORECASTS), "days", days.reindex(out.index))
     out.index = out.index.astype(str)
     return out
+
+
+def daily_errors(log: pd.DataFrame) -> pd.DataFrame:
+    """MAPE (%) of each target day scored so far, by operator, for the model and served forecasts
+    and both yardsticks: one row per operator, target day and forecast, all on the same hours."""
+    rows = _operators(log).rename(columns=BY_COLUMN)
+    errors = evaluate.percentage_errors(rows, list(FORECASTS), actual="actual")
+    errors[["operator", "target_day"]] = rows.loc[errors.index, ["operator", "target_day"]]
+    grouped = errors.groupby(["operator", "target_day"], observed=True)
+    out = grouped[list(FORECASTS)].mean().assign(hours=grouped.size()).reset_index()
+    out = out.melt(id_vars=["operator", "target_day", "hours"], var_name="forecast", value_name="mape")
+    out["operator"] = out["operator"].astype(str)
+    return out[["operator", "target_day", "forecast", "mape", "hours"]]
 
 
 def performance_report(log: pd.DataFrame, today: date, window_days: int) -> Snapshot:
