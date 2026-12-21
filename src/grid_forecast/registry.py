@@ -94,5 +94,14 @@ def record_gate(client: MlflowClient, version: str, passed: bool) -> None:
     client.set_model_version_tag(MODEL_NAME, version, GATE_TAG, "passed" if passed else "failed")
 
 
+def passed_gate(client: MlflowClient, version: str) -> bool:
+    """Whether the version passed the promotion gate when it was trained. Raises LookupError if it isn't registered."""
+    try:
+        found = client.get_model_version(MODEL_NAME, version)
+    except MlflowException:
+        raise LookupError(f"Version {version} is not in the registry.") from None
+    return found.tags.get(GATE_TAG) == "passed"
+
+
 def promote(client: MlflowClient, version: str) -> None:
     client.set_registered_model_alias(MODEL_NAME, CHAMPION, version)

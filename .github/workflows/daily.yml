@@ -6,6 +6,7 @@ name: Daily forecast
 # one that passes the promotion gate waits for a person to approve it with the promote
 # workflow (promote.yml). Only the very first champion is made without approval.
 #
+# What it keeps on `live`:
 #
 #   data/live/                           what the refresh fetched since the snapshot
 #   predictions/prediction_log.parquet   every forecast, and its actuals once scored

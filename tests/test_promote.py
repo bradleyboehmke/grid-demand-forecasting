@@ -18,15 +18,14 @@ def register(state, gate_passed: bool) -> str:
 
 
 def champion_version(state) -> str | None:
-    current = registry.champion(registry.connect(state))
-    return current[1] if current else None
+    return registry.champion_version(registry.connect(state))
 
 
 def test_an_approved_candidate_that_passed_the_gate_becomes_champion(tmp_path):
     first, second = register(tmp_path, gate_passed=True), register(tmp_path, gate_passed=True)
     promote.approve(tmp_path, first, approver="someone")
     promote.approve(tmp_path, second, approver="Brad")
-    assert champion_version(tmp_path) == "2"
+    assert champion_version(tmp_path) == second
 
 
 def test_a_candidate_that_failed_the_gate_cant_be_approved(tmp_path):
@@ -48,7 +47,7 @@ def test_each_approval_records_who_approved_it_when_and_what_it_replaced(tmp_pat
     first, second = register(tmp_path, gate_passed=True), register(tmp_path, gate_passed=True)
     promote.approve(tmp_path, first, approver="someone", now=datetime(2027, 1, 4, 19, tzinfo=timezone.utc))
     promote.approve(tmp_path, second, approver="Brad", now=datetime(2027, 1, 11, 19, tzinfo=timezone.utc))
-    log = promote.approvals(tmp_path)
+    log = promote.read_approvals(tmp_path)
     assert log.to_dict("records") == [
         {"version": "1", "replaced": None, "approver": "someone", "approved_at": "2027-01-04T19:00:00+00:00"},
         {"version": "2", "replaced": "1", "approver": "Brad", "approved_at": "2027-01-11T19:00:00+00:00"},
@@ -60,4 +59,14 @@ def test_the_champion_cant_be_approved_again(tmp_path):
     promote.approve(tmp_path, version)
     with pytest.raises(ValueError, match="Version 1 is already champion"):
         promote.approve(tmp_path, version)
-    assert len(promote.approvals(tmp_path)) == 1
+    assert len(promote.read_approvals(tmp_path)) == 1
+
+
+def test_a_version_is_named_by_its_number(tmp_path):
+    register(tmp_path, gate_passed=True)
+    promote.approve(tmp_path, "01")
+    with pytest.raises(ValueError, match="Version 1 is already champion"):
+        promote.approve(tmp_path, " 1")
+    with pytest.raises(ValueError, match="'latest' is not a registry version number"):
+        promote.approve(tmp_path, "latest")
+    assert promote.read_approvals(tmp_path)["version"].tolist() == ["1"]

@@ -74,6 +74,14 @@ _Avoid_: Quality gate, deployment check
 An operator that counts in the promotion gate. An operator whose data can't be trusted (SRP, today) is still forecast and monitored but isn't gated.
 _Avoid_: Core operator, active operator
 
+**Approval**:
+A person's decision to make one candidate that passed the promotion gate champion. From level 2, scheduled retraining leaves a candidate that passed awaiting approval; only an approval moves the champion, except for the very first one. Approving an earlier version that passed is a rollback.
+_Avoid_: Sign-off, deployment, release
+
+**Awaiting approval**:
+Said of a candidate that passed the promotion gate on scheduled retraining and hasn't been approved. The champion keeps making model forecasts meanwhile.
+_Avoid_: Pending, staged
+
 ### Data
 
 **Snapshot**:

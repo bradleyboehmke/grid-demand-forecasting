@@ -75,7 +75,7 @@ def scheduled(tmp_path_factory):
 
 
 def test_scheduled_retraining_makes_its_first_model_champion_when_there_is_none(scheduled):
-    state, first, _ = scheduled
+    _, first, _ = scheduled
     assert first.promoted and first.decision.reason == "no champion yet"
 
 
