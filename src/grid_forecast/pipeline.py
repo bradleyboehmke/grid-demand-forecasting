@@ -62,17 +62,21 @@ def score(holdout: pd.DataFrame, forecasts: dict[str, pd.Series]) -> pd.DataFram
     return out
 
 
-def run(live: bool = False, state: Path | None = None, await_approval: bool = False) -> Result:
+def run(live: bool = False, state: Path | None = None, await_approval: bool = False,
+        loaded: tuple[pd.DataFrame, pd.DataFrame] | None = None, model_settings: dict | None = None) -> Result:
     """Train, evaluate and register a candidate. A candidate that passes the gate becomes champion,
     unless await_approval: then it waits for a person to approve it (grid_forecast.promote),
-    except when there's no champion yet."""
+    except when there's no champion yet.
+
+    loaded is (demand, weather) from data.load, in place of reading it; model_settings replace
+    config/model.yaml's. The failure scenarios (grid_forecast.scenarios) use both."""
     state = state or state_dir()
     client = registry.connect(state)
     validator = validation.Validator(state)
-    settings, gate_settings = model.settings(), evaluate.gate_settings()
+    settings, gate_settings = model_settings or model.settings(), evaluate.gate_settings()
 
     # Ingest and validate raw data
-    hourly, weather = data.load(live=live)
+    hourly, weather = loaded or data.load(live=live)
     raw = validation.raw(hourly, weather, validator)
 
     # Build and validate features

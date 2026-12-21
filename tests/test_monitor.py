@@ -70,3 +70,21 @@ def test_daily_errors_score_each_target_day_by_operator_for_every_forecast(run):
     ercot = daily.loc[(daily["operator"] == "ERCOT") & (daily["forecast"] == "model forecast")]
     assert (ercot["mape"] * ercot["hours"]).sum() / ercot["hours"].sum() == \
         pytest.approx(window.loc["ERCOT", "model forecast"])
+
+
+def test_drift_scores_each_input_against_its_threshold(run):
+    _, _, log = run
+    scores = monitor.drift_scores(monitor.drift_report(log, *data.load(), today=date(2026, 11, 29), window_days=14))
+    assert scores.index.tolist() == monitor.DRIFT_COLUMNS
+    assert list(scores.columns) == ["score", "threshold", "drifted"]
+    # As notebook 6 says: late November was colder than the holdout, and lagged demand barely moved.
+    assert scores.index[scores["drifted"]].tolist() == ["temperature_2m", "relative_humidity_2m",
+                                                          "day_max_temperature", "day_min_temperature"]
+
+
+def test_the_drift_reference_stays_the_snapshots_holdout_whatever_data_a_run_passes(run):
+    _, _, log = run
+    demand, weather = data.load()
+    warmer = weather.assign(temperature_2m=weather["temperature_2m"] + 30)  # every hour, the holdout's too
+    scores = monitor.drift_scores(monitor.drift_report(log, demand, warmer, today=date(2026, 11, 29), window_days=14))
+    assert scores.loc["temperature_2m", "score"] > 2  # compared with the holdout as committed, not as passed

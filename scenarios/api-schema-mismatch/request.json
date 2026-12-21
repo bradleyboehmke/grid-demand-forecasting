@@ -1,0 +1,16 @@
+{
+  "operator": "ERCOT",
+  "hour": 18,
+  "day_of_week": 0,
+  "day_of_year": 334,
+  "holiday": 0,
+  "demand_48h_before": 51148.0,
+  "demand_72h_before": 50200.0,
+  "demand_same_hour_last_week": 53277.0,
+  "mean_demand_week_to_48h_before": 51928.2,
+  "temperature_2m": 58.8,
+  "relative_humidity_2m": 32.0,
+  "cloud_cover": 12.0,
+  "day_max_temperature": 62.3,
+  "day_min_temperature": 47.5
+}

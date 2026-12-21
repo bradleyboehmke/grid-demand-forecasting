@@ -9,6 +9,7 @@ day just forecast.
 from __future__ import annotations
 
 from datetime import date, timedelta
+from functools import cache
 from pathlib import Path
 
 import pandas as pd
@@ -17,7 +18,7 @@ from evidently import DataDefinition, Dataset, Regression, Report
 from evidently.core.report import Snapshot
 from evidently.presets import DataDriftPreset, RegressionPreset
 
-from grid_forecast import config, evaluate, features, model, snapshot
+from grid_forecast import config, data, evaluate, features, model, snapshot
 
 SETTINGS_FILE = config.CONFIG_DIR / "monitoring.yaml"
 FORECASTS = {"model forecast": "model_forecast", "served forecast": "served_forecast",
@@ -78,20 +79,48 @@ def performance_report(log: pd.DataFrame, today: date, window_days: int) -> Snap
     return report.run(Dataset.from_pandas(rows, definition), metadata={"window": f"{window_days} days before {today}"})
 
 
-def drift_report(log: pd.DataFrame, demand: pd.DataFrame, weather: pd.DataFrame, today: date,
-                 window_days: int) -> Snapshot:
-    """Evidently's drift report: the inputs of the last window_days target days forecast, against
-    the inputs of the snapshot's holdout. That reference is fixed on purpose: it is the six weeks
-    the first champion was judged on, and it doesn't move when a retrain on live data does."""
-    last = today + timedelta(days=1)
-    recent = log.loc[log["target_day"].between(last - timedelta(days=window_days - 1), last), features.KEYS]
+@cache
+def drift_reference() -> pd.DataFrame:
+    """The inputs of the snapshot's holdout, the reference drift is measured against.
+
+    Built from the committed snapshot, not from the data a run passes in, so it stays fixed:
+    a bad batch, or a refresh, changes what is compared with it, never the reference itself.
+    """
+    demand, weather = data.load()
     first_held = snapshot.END - timedelta(days=model.settings()["holdout_days"] - 1)
     held = demand.loc[demand["target_day"].between(first_held, snapshot.END), features.KEYS]
-    current, reference = (features.build(rows.reset_index(drop=True), demand, weather)[DRIFT_COLUMNS]
-                          for rows in (recent, held))
+    return features.build(held.reset_index(drop=True), demand, weather)[DRIFT_COLUMNS]
+
+
+def drift_report(log: pd.DataFrame, demand: pd.DataFrame, weather: pd.DataFrame, today: date,
+                 window_days: int) -> Snapshot:
+    """Evidently's drift report: the inputs of the last window_days target days forecast, built
+    from demand and weather, against the inputs of the snapshot's holdout (drift_reference). That
+    reference is fixed on purpose: it is the six weeks the first champion was judged on, and it
+    doesn't move when a retrain on live data does."""
+    last = today + timedelta(days=1)
+    recent = log.loc[log["target_day"].between(last - timedelta(days=window_days - 1), last), features.KEYS]
+    current = features.build(recent.reset_index(drop=True), demand, weather)[DRIFT_COLUMNS]
     definition = DataDefinition(numerical_columns=DRIFT_COLUMNS)
     report = Report([DataDriftPreset(columns=DRIFT_COLUMNS)])
-    return report.run(Dataset.from_pandas(current, definition), Dataset.from_pandas(reference, definition))
+    return report.run(Dataset.from_pandas(current, definition), Dataset.from_pandas(drift_reference(), definition))
+
+
+def drift_scores(report: Snapshot) -> pd.DataFrame:
+    """Each input's drift score from a drift report, its threshold, and whether it drifted.
+
+    For a distance (Evidently's choice on samples this size) a column drifted when its score
+    reaches the threshold; for a test's p-value, when it falls below.
+    """
+    rows = {}
+    for metric in report.dict()["metrics"]:
+        settings = metric["config"]
+        if settings["type"].endswith("ValueDrift"):
+            p_value = "p_value" in settings["method"]
+            score, threshold = metric["value"], settings["threshold"]
+            rows[settings["column"]] = {"score": score, "threshold": threshold,
+                                        "drifted": score < threshold if p_value else score >= threshold}
+    return pd.DataFrame.from_dict(rows, orient="index").reindex(DRIFT_COLUMNS)
 
 
 def write_reports(log: pd.DataFrame, demand: pd.DataFrame, weather: pd.DataFrame, today: date,
