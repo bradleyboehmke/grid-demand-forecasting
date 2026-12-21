@@ -2,7 +2,7 @@
 
 Each day at the issue time, this system forecasts every target hour of the next target day's electricity demand for six U.S. grid operators. Once the actuals arrive, it scores each forecast against them and against the operator forecast. It is the reference system for the [Designing ML Systems path](https://github.com/bradleyboehmke/ds-ai-field-guide) and BANA 7075. Terms like *operator*, *issue time* and *champion* are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
-> **Status: level 1.** Level 0 is tagged `level-0-manual` and level 1 `level-1-pipeline`. Level 2 is under way: tests, CI, the API and its container, and the monitoring and review app are in ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
+> **Status: level 1.** Level 0 is tagged `level-0-manual` and level 1 `level-1-pipeline`. Level 2 is under way: tests, CI, the API and its container, the monitoring and review app, and approved promotion are in ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
 
 ## Maturity levels
 
@@ -71,7 +71,7 @@ In Colab, [`notebooks/05_pipeline.ipynb`](notebooks/05_pipeline.ipynb) runs it a
 
 **Raw validation.** Row rules judge one operator's hour: demand must be reported and inside the operator's plausible range, and for SRP alone it must be within 30% of SRP's own forecast. An hour that breaks one is dropped before features are built, so it never trains a model or feeds a lag. On the snapshot they drop missing hours for every operator, NEVP's zeros and ten-times spikes, PSCO's negative hours, and about 740 SRP hours from 2026 where demand and forecast disagree. The forecast check is off for PSCO on purpose: PSCO's forecast is the broken number there, not its demand. Batch rules judge a whole table (columns, one row per operator and hour, hours 1 to 25, weather in range), and a failure stops the run. Every run writes Great Expectations' Data Docs, a small website of the results, to `gx/uncommitted/data_docs/local_site/index.html`.
 
-**The promotion gate.** Over the last six weeks, the candidate's MAPE averaged over the gated operators must be lower than the champion's, and no gated operator's MAPE may be more than 10% worse than the champion's (3.0% may rise to 3.3%, no further). The limit is relative so that it treats ERCOT's 3% and PSCO's 6% alike. At level 1 a candidate that passes becomes champion at once, and the first candidate becomes champion because there is none to beat. Level 2 adds a person's approval.
+**The promotion gate.** Over the last six weeks, the candidate's MAPE averaged over the gated operators must be lower than the champion's, and no gated operator's MAPE may be more than 10% worse than the champion's (3.0% may rise to 3.3%, no further). The limit is relative so that it treats ERCOT's 3% and PSCO's 6% alike. At level 1 a candidate that passes becomes champion at once, and the first candidate becomes champion because there is none to beat. Level 2's scheduled retraining adds a person's approval ([below](#retraining-and-approved-promotion)).
 
 **Where it keeps its state.** `mlflow.db` (runs and the registry), `mlartifacts/` (models and logged files) and `gx/` (Great Expectations and Data Docs) are written in the repository and not committed. Set `GRID_FORECAST_STATE` to keep them somewhere else. To browse runs and model versions:
 
@@ -108,7 +108,7 @@ The job reads the champion from the registry, so run the training pipeline first
 
 ### The schedule and the `live` branch
 
-[`.github/workflows/daily.yml`](.github/workflows/daily.yml) runs every day at 18:00 UTC, which is the 13:00 Eastern issue time in winter and an hour later in summer. It refreshes the data, runs the training pipeline with `--live` on Mondays (or when there is no registry yet), runs the batch job, and commits the results to an orphan branch, `live`: the refreshed `data/live/`, the prediction log, `mlflow.db`, every candidate in `mlartifacts/`, and the latest reports. `main` never changes, so its snapshot stays fixed and lessons reproduce. The daily commits also keep GitHub from turning the schedule off after 60 days without activity.
+[`.github/workflows/daily.yml`](.github/workflows/daily.yml) runs every day at 18:00 UTC, which is the 13:00 Eastern issue time in winter and an hour later in summer. It refreshes the data, runs the training pipeline with `--live --await-approval` on Mondays (or when there is no registry yet), runs the batch job, and commits the results to an orphan branch, `live`: the refreshed `data/live/`, the prediction log, `mlflow.db`, every candidate in `mlartifacts/`, and the latest reports. `main` never changes, so its snapshot stays fixed and lessons reproduce. The daily commits also keep GitHub from turning the schedule off after 60 days without activity.
 
 Only this repository runs the schedule: the job is guarded by `if: github.repository == 'bradleyboehmke/grid-demand-forecasting'`. A copy made from the template skips it until you change that line to your copy's name.
 
@@ -116,7 +116,7 @@ Only this repository runs the schedule: the job is guarded by `if: github.reposi
 
 ## Level 2: tests, CI, a container and an API
 
-Level 2 is being built ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)). So far it has a test suite that CI runs, an API that forecasts on request, a container for it, and an app for monitoring and reviewing forecasts.
+Level 2 is being built ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)). So far it has a test suite that CI runs, an API that forecasts on request, a container for it, an app for monitoring and reviewing forecasts, and retraining whose candidates a person approves.
 
 ### Tests and CI
 
@@ -176,11 +176,30 @@ uv run python -m grid_forecast.batch --since 2026-11-02 --today 2026-11-29
 
 One review covers one operator's whole target day, and each day is reviewed once. Decisions go to `predictions/reviews.parquet` beside the prediction log: the operator, the target day, the decision, the difference, the reviewer's name and the time. The logic is in [`review.py`](src/grid_forecast/review.py); the pages only show it. PSCO waits in the queue every day, because its operator forecast has run 20 to 29% low since spring 2026. Accepting is the right call there, and the queue shows why it still asks.
 
+### Retraining and approved promotion
+
+The schedule retrains every Monday on the `live` branch with `--await-approval`. The candidate is registered and the promotion gate's decision is logged and tagged on it, as at level 1, but a candidate that passes no longer becomes champion on its own: it waits for a person. The run's summary on the Actions page shows the scores, the gate's reason and the candidate's version. The only exception is the first champion: with none to replace, the first candidate that passes becomes champion, so a new `live` branch can forecast.
+
+To approve a candidate, run [`.github/workflows/promote.yml`](.github/workflows/promote.yml) by hand (Actions > Promote a candidate > Run workflow, or `gh workflow run promote.yml -f version=7`). It moves the `champion` alias in the `live` branch's registry and pushes `live`; the next daily run forecasts with it. A version that failed the gate, a version not in the registry, or the current champion is refused. Approving an earlier version rolls back. Each approval adds a row to `approvals.csv` on `live`: the version, the one it replaced, who approved it and when. The workflow shares the daily job's concurrency group, so the two never push `live` at once.
+
+On a local registry, the same step is
+
+```bash
+uv run python -m grid_forecast.pipeline --await-approval
+uv run python -m grid_forecast.promote 2 --approver "your name"
+```
+
+Without `--await-approval`, the pipeline promotes as at level 1, so a fresh copy still goes from training to serving in one step.
+
 ## Get started
 
 **Colab:** open a notebook from its badge in [`notebooks/`](notebooks/README.md) and run it top to bottom. Its first cell clones the repository and installs `requirements-colab.txt`.
 
-**Codespaces or a local devcontainer:** open the repository in a Codespace. The devcontainer installs everything from `uv.lock` and forwards ports 5000 (MLflow), 8000 (FastAPI) and 8501 (Streamlit).
+**Codespaces or a local devcontainer:** open the repository in a Codespace. The devcontainer installs everything from `uv.lock` and forwards ports 5000 (MLflow), 8000 (FastAPI) and 8501 (Streamlit). To serve all three on the snapshot, registering a champion and filling the prediction log first if they aren't there yet:
+
+```bash
+bash scripts/serve_all.sh
+```
 
 **Locally with [uv](https://docs.astral.sh/uv/):**
 
@@ -201,7 +220,7 @@ uv run pytest
 | `notebooks/` | Notebooks, the Colab entry point |
 | `config/` | Operators, validation rules, the promotion gate, model parameters, monitoring and the review queue's threshold: what labs change |
 | `models/` | The level-0 model file, saved by the train notebook |
-| `scripts/` | The weather-point check |
+| `scripts/` | The weather-point check, and `serve_all.sh`, which starts the MLflow UI, the API and the app |
 | `data/` | The committed snapshot (`data/snapshot/`) |
 | `tests/` | pytest tests |
 | `Dockerfile` | The API's container |

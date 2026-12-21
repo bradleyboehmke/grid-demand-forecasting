@@ -26,7 +26,8 @@ def test_it_keeps_state_in_the_live_branch_and_runs_the_daily_job():
     job = workflow()["jobs"]["daily"]
     assert job["env"]["GRID_FORECAST_STATE"].endswith("/live")
     script = "\n".join(step.get("run", "") for step in job["steps"])
-    for command in ["grid_forecast.refresh", "grid_forecast.pipeline --live", "grid_forecast.batch --live",
+    for command in ["grid_forecast.refresh", "grid_forecast.pipeline --live --await-approval",
+                    "grid_forecast.batch --live",
                     "git push origin live"]:
         assert command in script
     assert "push origin main" not in script
