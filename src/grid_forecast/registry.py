@@ -26,6 +26,7 @@ from mlflow.exceptions import MlflowException
 MODEL_NAME = "grid-demand"
 CHAMPION = "champion"
 EXPERIMENT = "grid-demand-pipeline"
+GATE_TAG = "gate"  # on each version: "passed" or "failed"
 
 
 def connect(state_dir: Path) -> MlflowClient:
@@ -36,6 +37,14 @@ def connect(state_dir: Path) -> MlflowClient:
         mlflow.create_experiment(EXPERIMENT, artifact_location=(state_dir / "mlartifacts").as_uri())
     mlflow.set_experiment(EXPERIMENT)
     return MlflowClient()
+
+
+def champion_version(client: MlflowClient) -> str | None:
+    """The champion's version, or None before the first promotion."""
+    try:
+        return str(client.get_model_version_by_alias(MODEL_NAME, CHAMPION).version)
+    except MlflowException:
+        return None
 
 
 def champion(client: MlflowClient) -> tuple[lgb.Booster, str] | None:
@@ -78,6 +87,20 @@ def register(booster: lgb.Booster) -> str:
     info = mlflow.lightgbm.log_model(booster, name="model", registered_model_name=MODEL_NAME,
                                      pip_requirements=[f"lightgbm=={lgb.__version__}"])
     return str(info.registered_model_version)
+
+
+def record_gate(client: MlflowClient, version: str, passed: bool) -> None:
+    """Tag the version with the promotion gate's decision on it."""
+    client.set_model_version_tag(MODEL_NAME, version, GATE_TAG, "passed" if passed else "failed")
+
+
+def passed_gate(client: MlflowClient, version: str) -> bool:
+    """Whether the version passed the promotion gate when it was trained. Raises LookupError if it isn't registered."""
+    try:
+        found = client.get_model_version(MODEL_NAME, version)
+    except MlflowException:
+        raise LookupError(f"Version {version} is not in the registry.") from None
+    return found.tags.get(GATE_TAG) == "passed"
 
 
 def promote(client: MlflowClient, version: str) -> None:

@@ -12,6 +12,9 @@ ingest -> validate raw -> build features -> validate features -> train -> evalua
   the holdout, and applies the promotion gate (config/gate.yaml).
 - Register logs the run to MLflow (settings, rows dropped, every score, the gate's
   decision), adds the candidate to the registry, and makes it champion if it passed.
+  With --await-approval (level 2's scheduled retraining), a candidate that passed waits
+  for a person to approve it with grid_forecast.promote instead; only the first champion,
+  when there is none, is made without approval.
 
 Pipeline state (mlflow.db, mlartifacts/ and gx/) goes in the repository, or in the
 folder GRID_FORECAST_STATE names.
@@ -59,7 +62,10 @@ def score(holdout: pd.DataFrame, forecasts: dict[str, pd.Series]) -> pd.DataFram
     return out
 
 
-def run(live: bool = False, state: Path | None = None) -> Result:
+def run(live: bool = False, state: Path | None = None, await_approval: bool = False) -> Result:
+    """Train, evaluate and register a candidate. A candidate that passes the gate becomes champion,
+    unless await_approval: then it waits for a person to approve it (grid_forecast.promote),
+    except when there's no champion yet."""
     state = state or state_dir()
     client = registry.connect(state)
     validator = validation.Validator(state)
@@ -109,27 +115,35 @@ def run(live: bool = False, state: Path | None = None) -> Result:
         checks = pd.concat([raw.checks, feature_checks], ignore_index=True)
         mlflow.log_text(checks.to_csv(index=False), "validation/checks.csv")
         version = registry.register(candidate)
-        client.set_model_version_tag(registry.MODEL_NAME, version, "gate", "passed" if decision.passed else "failed")
-        if decision.passed:
+        registry.record_gate(client, version, decision.passed)
+        promoted = decision.passed and (current is None or not await_approval)
+        if promoted:
             registry.promote(client, version)
-        mlflow.set_tag("promoted", decision.passed)
+        mlflow.set_tags({"promoted": promoted, "awaiting_approval": decision.passed and not promoted})
 
     return Result(run_id=active.info.run_id, version=version, champion_before=current[1] if current else None,
-                  decision=decision, promoted=decision.passed, scores=scores, dropped=raw.dropped,
+                  decision=decision, promoted=promoted, scores=scores, dropped=raw.dropped,
                   checks=checks, data_docs=validator.data_docs)
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--live", action="store_true", help="add data/live, fetched by grid_forecast.refresh")
+    parser.add_argument("--await-approval", action="store_true",
+                        help="leave a candidate that passes the gate for a person to approve (grid_forecast.promote)")
     args = parser.parse_args(argv)
-    result = run(live=args.live)
+    result = run(live=args.live, await_approval=args.await_approval)
     print("Rows dropped by raw validation:")
     print(result.dropped.to_string())
     print("\nHoldout MAPE (%):")
     print(result.scores.round(2).to_string())
-    verdict = f"promoted: version {result.version} is now champion" if result.promoted \
-        else f"not promoted: version {result.champion_before} stays champion"
+    if result.promoted:
+        verdict = f"promoted: version {result.version} is now champion"
+    elif result.decision.passed:
+        verdict = (f"awaiting approval: version {result.champion_before} stays champion until a person approves "
+                   f"version {result.version} (`python -m grid_forecast.promote {result.version}`)")
+    else:
+        verdict = f"not promoted: version {result.champion_before} stays champion"
     print(f"\nGate: {'passed' if result.decision.passed else 'failed'} ({result.decision.reason}); {verdict}.")
     print(f"MLflow run {result.run_id}. Data Docs: {result.data_docs}")
 

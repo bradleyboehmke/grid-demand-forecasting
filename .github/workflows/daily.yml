@@ -1,13 +1,18 @@
 name: Daily forecast
 
-# Level 1's schedule. Each day at the issue time it refreshes the data, retrains on
-# Mondays (and whenever there's no registry yet), runs the daily batch job, and commits
-# what changed to the orphan `live` branch:
+# The schedule. Each day at the issue time it refreshes the data, retrains on Mondays
+# (and whenever there's no registry yet), runs the daily batch job, and commits what
+# changed to the orphan `live` branch. From level 2, retraining only produces a candidate:
+# one that passes the promotion gate waits for a person to approve it with the promote
+# workflow (promote.yml). Only the very first champion is made without approval.
+#
+# What it keeps on `live`:
 #
 #   data/live/                           what the refresh fetched since the snapshot
 #   predictions/prediction_log.parquet   every forecast, and its actuals once scored
 #   reports/drift.html, performance.html the latest Evidently reports
 #   mlflow.db, mlartifacts/              runs, the registry and every candidate model
+#   approvals.csv                        every approved promotion (written by promote.yml)
 #
 # `main` never changes here: its snapshot stays fixed, so lessons and labs reproduce.
 # The daily commits also keep GitHub from turning the schedule off after 60 quiet days.
@@ -61,9 +66,13 @@ jobs:
         run: uv run python -m grid_forecast.refresh
 
       - name: Retrain on Mondays, or if there is no registry yet
+        shell: bash  # with pipefail, so a failed run still fails the step through tee
         run: |
           if [ ! -f live/mlflow.db ] || [ "$(date -u +%u)" = 1 ]; then
-            uv run python -m grid_forecast.pipeline --live
+            { echo '### Retraining'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            uv run python -m grid_forecast.pipeline --live --await-approval | tee -a "$GITHUB_STEP_SUMMARY"
+            { echo '```'; echo 'To approve a candidate awaiting approval: Actions > Promote a candidate > Run workflow.'; } \
+              >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Not Monday, and the registry exists: keeping the champion."
           fi

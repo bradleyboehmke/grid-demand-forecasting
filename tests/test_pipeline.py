@@ -4,7 +4,7 @@ import mlflow
 import pandas as pd
 import pytest
 
-from grid_forecast import model, pipeline, registry, validation
+from grid_forecast import model, pipeline, promote, registry, validation
 
 
 @pytest.fixture(scope="module")
@@ -60,3 +60,29 @@ def test_training_rows_start_with_the_weather_and_end_before_the_holdout(runs):
     assert str(trained["target_day"].min()) == "2024-02-01"
     assert first.scores.index.tolist() == ["ERCOT", "PJM", "PSCO", "NEVP", "CAISO", "SRP"]
     assert not first.scores.loc["SRP", "in_gate"]
+
+
+@pytest.fixture(scope="module")
+def scheduled(tmp_path_factory):
+    """Scheduled retraining, which waits for approval: a weak first model, then a better candidate."""
+    state = tmp_path_factory.mktemp("scheduled")
+    weak = {**model.settings(), "num_boost_round": 3}
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(model, "settings", lambda: weak)
+        first = pipeline.run(state=state, await_approval=True)
+    better = pipeline.run(state=state, await_approval=True)
+    return state, first, better
+
+
+def test_scheduled_retraining_makes_its_first_model_champion_when_there_is_none(scheduled):
+    _, first, _ = scheduled
+    assert first.promoted and first.decision.reason == "no champion yet"
+
+
+def test_scheduled_retraining_leaves_a_candidate_that_passes_the_gate_for_a_person_to_approve(scheduled):
+    state, first, better = scheduled
+    assert better.decision.passed and not better.promoted and better.champion_before == first.version
+    client = registry.connect(state)
+    assert registry.champion_version(client) == first.version
+    promote.approve(state, better.version, approver="Brad")
+    assert registry.champion_version(client) == better.version
