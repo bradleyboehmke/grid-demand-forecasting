@@ -203,11 +203,13 @@ uv run python -m grid_forecast.scenarios cold-snap
 
 **Colab:** open a notebook from its badge in [`notebooks/`](notebooks/README.md) and run it top to bottom. Its first cell clones the repository and installs `requirements-colab.txt`.
 
-**Codespaces or a local devcontainer:** open the repository in a Codespace. The devcontainer installs everything from `uv.lock` and forwards ports 5000 (MLflow), 8000 (FastAPI) and 8501 (Streamlit). To serve all three on the snapshot, registering a champion and filling the prediction log first if they aren't there yet:
+**Codespaces or a local devcontainer:** open the repository in a Codespace. The devcontainer installs everything from `uv.lock` and forwards ports 5000 (MLflow), 8000 (FastAPI) and 8501 (Streamlit). To serve all three on the snapshot, starting from the [precomputed artifacts](artifacts/README.md) if the state folder is empty:
 
 ```bash
 bash scripts/serve_all.sh
 ```
+
+**Start any stage cold:** `uv run python -m grid_forecast.artifacts restore` copies the precomputed artifacts into the state folder, as if the training pipeline and four weeks of the daily batch job had run. [`artifacts/README.md`](artifacts/README.md) says which stage uses which.
 
 **Locally with [uv](https://docs.astral.sh/uv/):**
 
@@ -227,6 +229,7 @@ uv run pytest
 | `app/` | The Streamlit app: monitoring and the review queue |
 | `notebooks/` | Notebooks, the Colab entry point |
 | `scenarios/` | Failure scenarios for labs: what each breaks and where to look |
+| `artifacts/` | Precomputed artifacts, so any stage starts cold: validated data, a registered champion, a prediction log, reports and Data Docs |
 | `config/` | Operators, validation rules, the promotion gate, model parameters, monitoring and the review queue's threshold: what labs change |
 | `models/` | The level-0 model file, saved by the train notebook |
 | `scripts/` | The weather-point check, and `serve_all.sh`, which starts the MLflow UI, the API and the app |

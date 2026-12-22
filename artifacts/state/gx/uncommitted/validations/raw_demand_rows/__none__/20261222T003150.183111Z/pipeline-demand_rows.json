@@ -1,0 +1,745 @@
+{
+  "id": null,
+  "meta": {
+    "active_batch_definition": {
+      "batch_identifiers": {
+        "dataframe": "<DATAFRAME>"
+      },
+      "data_asset_name": "demand_rows",
+      "data_connector_name": "fluent",
+      "datasource_name": "pipeline"
+    },
+    "batch_markers": {
+      "ge_load_time": "20261222T003150.187252Z",
+      "pandas_data_fingerprint": "cf4e3521e03ec30b59fc49433c8f59fb"
+    },
+    "batch_parameters": {
+      "dataframe": "<DATAFRAME>"
+    },
+    "batch_spec": {
+      "batch_data": "PandasDataFrame"
+    },
+    "checkpoint_id": "762cc39f-2876-46a2-9933-8a988ba152e9",
+    "great_expectations_version": "1.25.0",
+    "run_id": {
+      "run_name": null,
+      "run_time": "2026-12-21T19:31:50.183111-05:00"
+    },
+    "validation_id": "fd9ce163-7081-42f4-ae0f-6649445670b1",
+    "validation_time": "2026-12-22T00:31:50.183111+00:00"
+  },
+  "results": [
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "edc93725-6fc1-4679-9042-56b61367ff6d",
+        "kwargs": {
+          "batch_id": "pipeline-demand_rows",
+          "column": "demand"
+        },
+        "meta": {
+          "rule": "demand_missing"
+        },
+        "severity": "critical",
+        "type": "expect_column_values_to_not_be_null"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 157824,
+        "partial_unexpected_counts": [
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          },
+          {
+            "count": 1,
+            "value": null
+          }
+        ],
+        "partial_unexpected_index_list": [
+          8063,
+          8064,
+          8065,
+          8066,
+          8067,
+          8068,
+          8069,
+          8070,
+          8071,
+          8072,
+          8073,
+          8074,
+          8075,
+          8076,
+          8077,
+          8078,
+          8079,
+          8080,
+          8081,
+          8082
+        ],
+        "partial_unexpected_list": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "unexpected_count": 394,
+        "unexpected_percent": 0.24964517437145173
+      },
+      "success": false
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "722b05c4-0426-401f-8608-f26310eabf44",
+        "kwargs": {
+          "batch_id": "pipeline-demand_rows",
+          "column": "demand",
+          "max_value": 100000.0,
+          "min_value": 25000.0,
+          "row_condition": {
+            "column": {
+              "name": "operator"
+            },
+            "operator": "==",
+            "parameter": "ERCOT",
+            "type": "comparison"
+          }
+        },
+        "meta": {
+          "operator": "ERCOT",
+          "rule": "demand_implausible"
+        },
+        "severity": "critical",
+        "type": "expect_column_values_to_be_between"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 26304,
+        "missing_count": 48,
+        "missing_percent": 0.18248175182481752,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0,
+        "unexpected_percent_nonmissing": 0.0,
+        "unexpected_percent_total": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "4722b616-4da0-49c2-8fe1-a04980db6b8f",
+        "kwargs": {
+          "batch_id": "pipeline-demand_rows",
+          "column": "demand",
+          "max_value": 180000.0,
+          "min_value": 50000.0,
+          "row_condition": {
+            "column": {
+              "name": "operator"
+            },
+            "operator": "==",
+            "parameter": "PJM",
+            "type": "comparison"
+          }
+        },
+        "meta": {
+          "operator": "PJM",
+          "rule": "demand_implausible"
+        },
+        "severity": "critical",
+        "type": "expect_column_values_to_be_between"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 26304,
+        "missing_count": 119,
+        "missing_percent": 0.45240267639902676,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0,
+        "unexpected_percent_nonmissing": 0.0,
+        "unexpected_percent_total": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "3f7fac70-8ade-46e8-a008-5ca12775e08c",
+        "kwargs": {
+          "batch_id": "pipeline-demand_rows",
+          "column": "demand",
+          "max_value": 13000.0,
+          "min_value": 1500.0,
+          "row_condition": {
+            "column": {
+              "name": "operator"
+            },
+            "operator": "==",
+            "parameter": "PSCO",
+            "type": "comparison"
+          }
+        },
+        "meta": {
+          "operator": "PSCO",
+          "rule": "demand_implausible"
+        },
+        "severity": "critical",
+        "type": "expect_column_values_to_be_between"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 26304,
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "partial_unexpected_counts": [
+          {
+            "count": 1,
+            "value": -1359.0
+          },
+          {
+            "count": 1,
+            "value": -791.0
+          },
+          {
+            "count": 1,
+            "value": -541.0
+          },
+          {
+            "count": 1,
+            "value": 357.0
+          },
+          {
+            "count": 1,
+            "value": 698.0
+          },
+          {
+            "count": 1,
+            "value": 1486.0
+          },
+          {
+            "count": 1,
+            "value": 16212.0
+          }
+        ],
+        "partial_unexpected_index_list": [
+          113028,
+          117646,
+          123615,
+          124546,
+          125975,
+          125977,
+          125978
+        ],
+        "partial_unexpected_list": [
+          -541.0,
+          -1359.0,
+          16212.0,
+          -791.0,
+          1486.0,
+          357.0,
+          698.0
+        ],
+        "unexpected_count": 7,
+        "unexpected_percent": 0.02661192214111922,
+        "unexpected_percent_nonmissing": 0.02661192214111922,
+        "unexpected_percent_total": 0.02661192214111922
+      },
+      "success": false
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "994292b7-3f82-43a8-8026-c3bdae10caec",
+        "kwargs": {
+          "batch_id": "pipeline-demand_rows",
+          "column": "demand",
+          "max_value": 12000.0,
+          "min_value": 1000.0,
+          "row_condition": {
+            "column": {
+              "name": "operator"
+            },
+            "operator": "==",
+            "parameter": "NEVP",
+            "type": "comparison"
+          }
+        },
+        "meta": {
+          "operator": "NEVP",
+          "rule": "demand_implausible"
+        },
+        "severity": "critical",
+        "type": "expect_column_values_to_be_between"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 26304,
+        "missing_count": 25,
+        "missing_percent": 0.09504257907542579,
+        "partial_unexpected_counts": [
+          {
+            "count": 13,
+            "value": 0.0
+          },
+          {
+            "count": 1,
+            "value": 499.0
+          },
+          {
+            "count": 1,
+            "value": 658.0
+          },
+          {
+            "count": 1,
+            "value": 725.0
+          },
+          {
+            "count": 1,
+            "value": 67261.0
+          },
+          {
+            "count": 1,
+            "value": 68633.0
+          },
+          {
+            "count": 1,
+            "value": 69290.0
+          },
+          {
+            "count": 1,
+            "value": 69812.0
+          }
+        ],
+        "partial_unexpected_index_list": [
+          57039,
+          64701,
+          64702,
+          64869,
+          64870,
+          65349,
+          65350,
+          65351,
+          65352,
+          65355,
+          65542,
+          66126,
+          66213,
+          66214,
+          66475,
+          66885,
+          66886,
+          67001,
+          67725,
+          67726
+        ],
+        "partial_unexpected_list": [
+          68633.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          725.0,
+          658.0,
+          499.0,
+          0.0,
+          67261.0,
+          0.0,
+          0.0,
+          69812.0,
+          0.0,
+          0.0,
+          69290.0,
+          0.0,
+          0.0
+        ],
+        "unexpected_count": 39,
+        "unexpected_percent": 0.14840747364816012,
+        "unexpected_percent_nonmissing": 0.14840747364816012,
+        "unexpected_percent_total": 0.1482664233576642
+      },
+      "success": false
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "3f8b4a31-dee6-4bf0-8311-12a6bee733fd",
+        "kwargs": {
+          "batch_id": "pipeline-demand_rows",
+          "column": "demand",
+          "max_value": 60000.0,
+          "min_value": 10000.0,
+          "row_condition": {
+            "column": {
+              "name": "operator"
+            },
+            "operator": "==",
+            "parameter": "CAISO",
+            "type": "comparison"
+          }
+        },
+        "meta": {
+          "operator": "CAISO",
+          "rule": "demand_implausible"
+        },
+        "severity": "critical",
+        "type": "expect_column_values_to_be_between"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 26304,
+        "missing_count": 151,
+        "missing_percent": 0.5740571776155717,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0,
+        "unexpected_percent_nonmissing": 0.0,
+        "unexpected_percent_total": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "1a5cb0d4-93fd-4e59-ad0e-d52d1ec9767f",
+        "kwargs": {
+          "batch_id": "pipeline-demand_rows",
+          "column": "demand",
+          "max_value": 10000.0,
+          "min_value": 1000.0,
+          "row_condition": {
+            "column": {
+              "name": "operator"
+            },
+            "operator": "==",
+            "parameter": "SRP",
+            "type": "comparison"
+          }
+        },
+        "meta": {
+          "operator": "SRP",
+          "rule": "demand_implausible"
+        },
+        "severity": "critical",
+        "type": "expect_column_values_to_be_between"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 26304,
+        "missing_count": 51,
+        "missing_percent": 0.19388686131386862,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0,
+        "unexpected_percent_nonmissing": 0.0,
+        "unexpected_percent_total": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "8afaf234-57cd-4169-8644-2dddee527250",
+        "kwargs": {
+          "batch_id": "pipeline-demand_rows",
+          "column": "demand_to_operator_forecast",
+          "max_value": 1.3,
+          "min_value": 0.7,
+          "row_condition": {
+            "column": {
+              "name": "operator"
+            },
+            "operator": "==",
+            "parameter": "SRP",
+            "type": "comparison"
+          }
+        },
+        "meta": {
+          "operator": "SRP",
+          "rule": "demand_off_operator_forecast"
+        },
+        "severity": "critical",
+        "type": "expect_column_values_to_be_between"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 26304,
+        "missing_count": 99,
+        "missing_percent": 0.37636861313868614,
+        "partial_unexpected_counts": [
+          {
+            "count": 1,
+            "value": 0.29845722300140254
+          },
+          {
+            "count": 1,
+            "value": 0.39309878213802435
+          },
+          {
+            "count": 1,
+            "value": 0.6325459317585301
+          },
+          {
+            "count": 1,
+            "value": 0.6426657736101808
+          },
+          {
+            "count": 1,
+            "value": 0.6434210526315789
+          },
+          {
+            "count": 1,
+            "value": 0.6446972231515558
+          },
+          {
+            "count": 1,
+            "value": 0.6562398175301402
+          },
+          {
+            "count": 1,
+            "value": 0.6575255102040817
+          },
+          {
+            "count": 1,
+            "value": 0.6598682146219015
+          },
+          {
+            "count": 1,
+            "value": 0.6635249764373233
+          },
+          {
+            "count": 1,
+            "value": 0.6643620364550598
+          },
+          {
+            "count": 1,
+            "value": 0.666256536450323
+          },
+          {
+            "count": 1,
+            "value": 0.67189063021007
+          },
+          {
+            "count": 1,
+            "value": 0.6770293609671848
+          },
+          {
+            "count": 1,
+            "value": 0.6812953995157385
+          },
+          {
+            "count": 1,
+            "value": 0.6830128205128205
+          },
+          {
+            "count": 1,
+            "value": 0.6831421006178288
+          },
+          {
+            "count": 1,
+            "value": 0.6841303685653366
+          },
+          {
+            "count": 1,
+            "value": 0.6842928660826032
+          },
+          {
+            "count": 1,
+            "value": 0.693871359223301
+          }
+        ],
+        "partial_unexpected_index_list": [
+          132204,
+          145580,
+          152161,
+          152162,
+          152163,
+          152164,
+          152165,
+          152234,
+          152235,
+          152236,
+          152256,
+          152257,
+          152258,
+          152259,
+          152260,
+          152261,
+          152262,
+          152280,
+          152281,
+          152282
+        ],
+        "partial_unexpected_list": [
+          0.39309878213802435,
+          0.29845722300140254,
+          0.6831421006178288,
+          0.666256536450323,
+          0.6598682146219015,
+          0.6643620364550598,
+          0.693871359223301,
+          0.6830128205128205,
+          0.67189063021007,
+          0.6770293609671848,
+          0.6841303685653366,
+          0.6575255102040817,
+          0.6434210526315789,
+          0.6426657736101808,
+          0.6325459317585301,
+          0.6635249764373233,
+          0.6812953995157385,
+          0.6842928660826032,
+          0.6562398175301402,
+          0.6446972231515558
+        ],
+        "unexpected_count": 739,
+        "unexpected_percent": 2.82007250524709,
+        "unexpected_percent_nonmissing": 2.82007250524709,
+        "unexpected_percent_total": 2.8094586374695862
+      },
+      "success": false
+    }
+  ],
+  "statistics": {
+    "evaluated_expectations": 8,
+    "success_percent": 50.0,
+    "successful_expectations": 4,
+    "unsuccessful_expectations": 4
+  },
+  "success": false,
+  "suite_name": "raw_demand_rows",
+  "suite_parameters": {}
+}

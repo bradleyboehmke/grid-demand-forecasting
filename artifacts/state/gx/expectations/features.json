@@ -1,0 +1,178 @@
+{
+  "expectations": [
+    {
+      "id": "25280cb1-c498-4474-9f33-2f9a03e9fc36",
+      "kwargs": {
+        "column_list": [
+          "operator",
+          "target_day",
+          "hour",
+          "time_utc",
+          "day_of_week",
+          "day_of_year",
+          "holiday",
+          "demand_48h_before",
+          "demand_72h_before",
+          "demand_same_hour_last_week",
+          "mean_demand_week_to_48h_before",
+          "temperature_2m",
+          "relative_humidity_2m",
+          "cloud_cover",
+          "day_max_temperature",
+          "day_min_temperature",
+          "demand",
+          "operator_forecast"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_table_columns_to_match_ordered_list"
+    },
+    {
+      "id": "9b9952b9-0190-4a92-8660-38469e33ad7e",
+      "kwargs": {
+        "column_list": [
+          "operator",
+          "time_utc"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_compound_columns_to_be_unique"
+    },
+    {
+      "id": "c4d8b6d1-cee9-4eda-8ac5-8547cf696ad4",
+      "kwargs": {
+        "column": "time_utc",
+        "min_value": "2024-02-01T00:00:00+00:00"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_min_to_be_between"
+    },
+    {
+      "id": "97c2f8ff-26d8-452d-9fbc-e839fdec5f45",
+      "kwargs": {
+        "column": "demand"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "020036d1-fd51-4713-a1a5-33e5e69699d3",
+      "kwargs": {
+        "column": "demand",
+        "min_value": 0.0,
+        "strict_min": true
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "70f468b5-77e8-4447-b3da-4b9ef04e0a6f",
+      "kwargs": {
+        "column": "temperature_2m"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "f6c66f0d-a7bf-4fa7-985a-40ddf142fc34",
+      "kwargs": {
+        "column": "relative_humidity_2m"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "32f4d356-2e2f-4282-b9ec-b070f62fe229",
+      "kwargs": {
+        "column": "cloud_cover"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "f0ba1fec-9e08-4136-a8e7-73ed40c60552",
+      "kwargs": {
+        "column": "day_of_week"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "2a4928d7-e501-48a3-a9b1-a156c17d55e0",
+      "kwargs": {
+        "column": "day_of_year"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "709f1bfc-03c2-496a-8398-d48680fb42be",
+      "kwargs": {
+        "column": "holiday"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "eddb219b-805d-4481-a4cb-fcf0a7ebd192",
+      "kwargs": {
+        "column": "demand_48h_before",
+        "min_value": 0.0,
+        "strict_min": true
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "150a226b-7939-4189-83f6-d7517fdd49d6",
+      "kwargs": {
+        "column": "demand_72h_before",
+        "min_value": 0.0,
+        "strict_min": true
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "eeb508d6-01fb-4a5e-8741-91d4891c2496",
+      "kwargs": {
+        "column": "demand_same_hour_last_week",
+        "min_value": 0.0,
+        "strict_min": true
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "00159ea5-b68d-4e7b-97da-e8b207875b98",
+      "kwargs": {
+        "column": "mean_demand_week_to_48h_before",
+        "min_value": 0.0,
+        "strict_min": true
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    }
+  ],
+  "id": "a2c741c5-e1ce-4f4b-ba58-139365a06f60",
+  "meta": {
+    "great_expectations_version": "1.25.0"
+  },
+  "name": "features",
+  "notes": null
+}

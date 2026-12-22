@@ -1,0 +1,41 @@
+suite,check,column,operator,passed,rows caught
+raw_demand_batch,expect_table_columns_to_match_set,,,True,
+raw_demand_batch,expect_compound_columns_to_be_unique,"operator, time_utc",,True,0.0
+raw_demand_batch,expect_compound_columns_to_be_unique,"operator, target_day, hour",,True,0.0
+raw_demand_batch,expect_column_values_to_not_be_null,operator,,True,0.0
+raw_demand_batch,expect_column_distinct_values_to_equal_set,operator,,True,0.0
+raw_demand_batch,expect_column_values_to_not_be_null,target_day,,True,0.0
+raw_demand_batch,expect_column_values_to_not_be_null,hour,,True,0.0
+raw_demand_batch,expect_column_values_to_be_between,hour,,True,0.0
+raw_demand_batch,expect_column_values_to_not_be_null,time_utc,,True,0.0
+raw_weather_batch,expect_table_columns_to_match_set,,,True,
+raw_weather_batch,expect_compound_columns_to_be_unique,"operator, time_utc",,True,0.0
+raw_weather_batch,expect_column_values_to_not_be_null,temperature_2m,,True,0.0
+raw_weather_batch,expect_column_values_to_be_between,temperature_2m,,True,0.0
+raw_weather_batch,expect_column_values_to_not_be_null,relative_humidity_2m,,True,0.0
+raw_weather_batch,expect_column_values_to_be_between,relative_humidity_2m,,True,0.0
+raw_weather_batch,expect_column_values_to_not_be_null,cloud_cover,,True,0.0
+raw_weather_batch,expect_column_values_to_be_between,cloud_cover,,True,78.0
+raw_demand_rows,expect_column_values_to_not_be_null,demand,,False,394.0
+raw_demand_rows,expect_column_values_to_be_between,demand,ERCOT,True,0.0
+raw_demand_rows,expect_column_values_to_be_between,demand,PJM,True,0.0
+raw_demand_rows,expect_column_values_to_be_between,demand,PSCO,False,7.0
+raw_demand_rows,expect_column_values_to_be_between,demand,NEVP,False,39.0
+raw_demand_rows,expect_column_values_to_be_between,demand,CAISO,True,0.0
+raw_demand_rows,expect_column_values_to_be_between,demand,SRP,True,0.0
+raw_demand_rows,expect_column_values_to_be_between,demand_to_operator_forecast,SRP,False,739.0
+features,expect_table_columns_to_match_ordered_list,,,True,
+features,expect_compound_columns_to_be_unique,"operator, time_utc",,True,0.0
+features,expect_column_min_to_be_between,time_utc,,True,
+features,expect_column_values_to_not_be_null,demand,,True,0.0
+features,expect_column_values_to_be_between,demand,,True,0.0
+features,expect_column_values_to_not_be_null,temperature_2m,,True,0.0
+features,expect_column_values_to_not_be_null,relative_humidity_2m,,True,0.0
+features,expect_column_values_to_not_be_null,cloud_cover,,True,0.0
+features,expect_column_values_to_not_be_null,day_of_week,,True,0.0
+features,expect_column_values_to_not_be_null,day_of_year,,True,0.0
+features,expect_column_values_to_not_be_null,holiday,,True,0.0
+features,expect_column_values_to_be_between,demand_48h_before,,True,0.0
+features,expect_column_values_to_be_between,demand_72h_before,,True,0.0
+features,expect_column_values_to_be_between,demand_same_hour_last_week,,True,0.0
+features,expect_column_values_to_be_between,mean_demand_week_to_48h_before,,True,0.0

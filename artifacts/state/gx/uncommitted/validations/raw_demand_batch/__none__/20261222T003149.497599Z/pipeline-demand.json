@@ -1,0 +1,322 @@
+{
+  "id": null,
+  "meta": {
+    "active_batch_definition": {
+      "batch_identifiers": {
+        "dataframe": "<DATAFRAME>"
+      },
+      "data_asset_name": "demand",
+      "data_connector_name": "fluent",
+      "datasource_name": "pipeline"
+    },
+    "batch_markers": {
+      "ge_load_time": "20261222T003149.501270Z",
+      "pandas_data_fingerprint": "7b67a1a19cd5027a87010d2e58e104ea"
+    },
+    "batch_parameters": {
+      "dataframe": "<DATAFRAME>"
+    },
+    "batch_spec": {
+      "batch_data": "PandasDataFrame"
+    },
+    "checkpoint_id": "5b60b158-a665-41dd-99d1-f058cfe7feed",
+    "great_expectations_version": "1.25.0",
+    "run_id": {
+      "run_name": null,
+      "run_time": "2026-12-21T19:31:49.497599-05:00"
+    },
+    "validation_id": "2e4e27ed-3938-45a2-b43b-c2a065982ba6",
+    "validation_time": "2026-12-22T00:31:49.497599+00:00"
+  },
+  "results": [
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "ee660faf-5175-408a-9598-be31a3bf6db3",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column_set": [
+            "operator",
+            "target_day",
+            "hour",
+            "time_utc",
+            "demand",
+            "operator_forecast"
+          ]
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_table_columns_to_match_set"
+      },
+      "meta": {},
+      "result": {
+        "observed_value": [
+          "demand",
+          "hour",
+          "operator",
+          "operator_forecast",
+          "target_day",
+          "time_utc"
+        ]
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "88ba887a-5777-4101-ac26-d03ffe904ce1",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column_list": [
+            "operator",
+            "time_utc"
+          ]
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_compound_columns_to_be_unique"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 157824,
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0,
+        "unexpected_percent_nonmissing": 0.0,
+        "unexpected_percent_total": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "64a58945-9071-4cbb-9859-efde79583d3d",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column_list": [
+            "operator",
+            "target_day",
+            "hour"
+          ]
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_compound_columns_to_be_unique"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 157824,
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0,
+        "unexpected_percent_nonmissing": 0.0,
+        "unexpected_percent_total": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "aa510b1f-9ce6-45c7-ac20-9c27dac21716",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column": "operator"
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_column_values_to_not_be_null"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 157824,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "d56bffb8-9320-4ba1-a558-07580fee5175",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column": "operator",
+          "value_set": [
+            "ERCOT",
+            "PJM",
+            "PSCO",
+            "NEVP",
+            "CAISO",
+            "SRP"
+          ]
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_column_distinct_values_to_equal_set"
+      },
+      "meta": {},
+      "result": {
+        "missing_count": 0,
+        "observed_value": null,
+        "partial_missing_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "9320b2c7-99e5-4581-b239-508df1618205",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column": "target_day"
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_column_values_to_not_be_null"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 157824,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "945f45f2-57ae-4ff0-a250-cad273095819",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column": "hour"
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_column_values_to_not_be_null"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 157824,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "1b557d51-cf1e-411b-b3b2-3f9c167bc9e5",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column": "hour",
+          "max_value": 25.0,
+          "min_value": 1.0
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_column_values_to_be_between"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 157824,
+        "missing_count": 0,
+        "missing_percent": 0.0,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0,
+        "unexpected_percent_nonmissing": 0.0,
+        "unexpected_percent_total": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "67751859-d803-4471-9a74-231ca95cc509",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column": "time_utc"
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_column_values_to_not_be_null"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 157824,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0
+      },
+      "success": true
+    }
+  ],
+  "statistics": {
+    "evaluated_expectations": 9,
+    "success_percent": 100.0,
+    "successful_expectations": 9,
+    "unsuccessful_expectations": 0
+  },
+  "success": true,
+  "suite_name": "raw_demand_batch",
+  "suite_parameters": {}
+}

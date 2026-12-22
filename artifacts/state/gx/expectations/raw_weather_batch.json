@@ -1,0 +1,98 @@
+{
+  "expectations": [
+    {
+      "id": "cb8a185e-4b98-4254-834d-b7685d426ac5",
+      "kwargs": {
+        "column_set": [
+          "operator",
+          "time_utc",
+          "temperature_2m",
+          "relative_humidity_2m",
+          "cloud_cover"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_table_columns_to_match_set"
+    },
+    {
+      "id": "85be886f-6f1f-4c31-9856-b73e270311af",
+      "kwargs": {
+        "column_list": [
+          "operator",
+          "time_utc"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_compound_columns_to_be_unique"
+    },
+    {
+      "id": "5dc58818-4d1a-4340-a120-193cc501af6a",
+      "kwargs": {
+        "column": "temperature_2m"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "3deccc1b-fea3-4892-b8a5-e72d9a4d153a",
+      "kwargs": {
+        "column": "temperature_2m",
+        "max_value": 130.0,
+        "min_value": -40.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "bd28f636-e2b8-40ef-98c5-ba40c7e00ca7",
+      "kwargs": {
+        "column": "relative_humidity_2m"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "ef5a251c-555f-4850-b7ab-4a3a23007690",
+      "kwargs": {
+        "column": "relative_humidity_2m",
+        "max_value": 100.0,
+        "min_value": 0.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    },
+    {
+      "id": "f3c31886-a3ba-4595-9c71-423cddab06bd",
+      "kwargs": {
+        "column": "cloud_cover"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "c90d623f-31ac-4043-8428-adbb3064e69b",
+      "kwargs": {
+        "column": "cloud_cover",
+        "max_value": 100.0,
+        "min_value": 0.0,
+        "mostly": 0.99
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    }
+  ],
+  "id": "f9bf7859-c3c2-4b00-ad2f-5ff0763a5779",
+  "meta": {
+    "great_expectations_version": "1.25.0"
+  },
+  "name": "raw_weather_batch",
+  "notes": null
+}

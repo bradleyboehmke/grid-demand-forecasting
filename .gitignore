@@ -16,3 +16,9 @@ gx/
 predictions/
 reports/
 scenarios/*/state/
+# The committed state folder of precomputed artifacts (grid_forecast.artifacts) is the exception
+!/artifacts/state/mlflow.db
+!/artifacts/state/mlartifacts/
+!/artifacts/state/gx/
+!/artifacts/state/predictions/
+!/artifacts/state/reports/

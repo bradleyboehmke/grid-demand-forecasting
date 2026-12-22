@@ -1,0 +1,18 @@
+{
+  "actions": [
+    {
+      "name": "data_docs",
+      "site_names": [],
+      "type": "update_data_docs"
+    }
+  ],
+  "id": "5b60b158-a665-41dd-99d1-f058cfe7feed",
+  "name": "raw_demand",
+  "result_format": "SUMMARY",
+  "validation_definitions": [
+    {
+      "id": "2e4e27ed-3938-45a2-b43b-c2a065982ba6",
+      "name": "raw_demand_batch"
+    }
+  ]
+}

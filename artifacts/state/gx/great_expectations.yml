@@ -1,0 +1,79 @@
+config_version: 4.0
+config_variables_file_path: uncommitted/config_variables.yml
+plugins_directory: plugins/
+stores:
+  expectations_store:
+    class_name: ExpectationsStore
+    store_backend:
+      class_name: TupleFilesystemStoreBackend
+      base_directory: expectations/
+  validation_results_store:
+    class_name: ValidationResultsStore
+    store_backend:
+      class_name: TupleFilesystemStoreBackend
+      base_directory: uncommitted/validations/
+  checkpoint_store:
+    class_name: CheckpointStore
+    store_backend:
+      class_name: TupleFilesystemStoreBackend
+      suppress_store_backend_id: true
+      base_directory: checkpoints/
+  validation_definition_store:
+    class_name: ValidationDefinitionStore
+    store_backend:
+      class_name: TupleFilesystemStoreBackend
+      base_directory: validation_definitions/
+expectations_store_name: expectations_store
+validation_results_store_name: validation_results_store
+checkpoint_store_name: checkpoint_store
+data_docs_sites:
+  local_site:
+    class_name: SiteBuilder
+    show_how_to_buttons: true
+    store_backend:
+      class_name: TupleFilesystemStoreBackend
+      base_directory: uncommitted/data_docs/local_site/
+    site_index_builder:
+      class_name: DefaultSiteIndexBuilder
+analytics_enabled:
+data_context_id: 1b60c64a-9908-46f3-b4c8-543184d17c72
+progress_bars:
+  globally: false
+  metric_calculations: false
+fluent_datasources:
+  pipeline:
+    type: pandas
+    id: 35618529-bf07-4178-bd42-d401cb96e0b2
+    assets:
+      demand:
+        type: dataframe
+        id: 3518dd64-fa00-4718-8957-0b3cb4f27a1f
+        batch_metadata: {}
+        batch_definitions:
+          whole:
+            id: c9de122a-5c15-4a47-91c3-1e6d15695fec
+            partitioner:
+      weather:
+        type: dataframe
+        id: 783a49cf-b69a-48c3-bc1f-f52211444378
+        batch_metadata: {}
+        batch_definitions:
+          whole:
+            id: 8fe7cd56-cabd-4d8c-9352-1fa7f464dadc
+            partitioner:
+      demand_rows:
+        type: dataframe
+        id: f8aeb520-7548-4aef-9532-31da8993dd1b
+        batch_metadata: {}
+        batch_definitions:
+          whole:
+            id: f40ef475-538a-4812-acbd-9a2ca710176f
+            partitioner:
+      features:
+        type: dataframe
+        id: 1335b199-c4bd-40a5-81d8-94d78f60f899
+        batch_metadata: {}
+        batch_definitions:
+          whole:
+            id: 1f1f9d58-9df3-4447-9174-a67766854d20
+            partitioner:

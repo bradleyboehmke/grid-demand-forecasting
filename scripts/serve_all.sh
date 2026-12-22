@@ -4,15 +4,20 @@
 #
 #   bash scripts/serve_all.sh
 #
-# First it registers a champion if the state folder has no registry, and fills the
-# prediction log if it is empty, by replaying the daily job over the snapshot's last four
-# weeks. The state folder is the repository, or GRID_FORECAST_STATE. Ctrl-C stops all three.
+# First, if the state folder holds nothing yet, it restores the precomputed artifacts
+# (artifacts/README.md): a champion, a prediction log and reports. Otherwise it registers a
+# champion if there is no registry, and fills the prediction log if it is empty, by
+# replaying the daily job over the snapshot's last four weeks. The state folder is the
+# repository, or GRID_FORECAST_STATE. Ctrl-C stops all three.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 state="${GRID_FORECAST_STATE:-$PWD}"
 # A Codespace forwards ports only from 0.0.0.0 (checked in #5); elsewhere stay on this machine.
 host=$([ -n "${CODESPACES:-}" ] && echo 0.0.0.0 || echo 127.0.0.1)
 
+if ! ls -A "$state" 2>/dev/null | grep -qxE 'mlflow.db|mlartifacts|gx|predictions|reports'; then
+  uv run python -m grid_forecast.artifacts restore > /dev/null
+fi
 if [ ! -f "$state/mlflow.db" ]; then
   uv run python -m grid_forecast.pipeline
 fi
