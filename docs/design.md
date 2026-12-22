@@ -1,6 +1,6 @@
 # Design document
 
-What the system is for, the decisions that shape it, and why each was made. The [architecture diagrams](architecture.md) show how the parts fit; the [model card](model-card.md) describes the model. A decision narrow enough to fit one page has its own record in [`adr/`](adr/). Terms like *issue time* and *gated operator* are defined in [`GLOSSARY.md`](../GLOSSARY.md).
+What the system is for, the decisions that shape it, and why each was made. The [architecture diagrams](architecture.md) show how the parts fit; the [model card](model-card.md) describes the model. A decision narrow enough to fit one page has its own record in [`adr/`](adr/index.md). Terms like *issue time* and *gated operator* are defined in [`GLOSSARY.md`](../GLOSSARY.md).
 
 ## The problem and its constraints
 
@@ -39,9 +39,9 @@ That purpose sets the constraints every decision below answers to:
 
 **Why.**
 
-- **One point is the simplest thing that works,** and the README says it is a simplification. One Open-Meteo request per operator stays inside the free API's rate limit, and a student can see the whole weather input on one chart.
+- **One point is the simplest thing that works,** and the [Data page](data.md#the-operators) says it is a simplification. One Open-Meteo request per operator stays inside the free API's rate limit, and a student can see the whole weather input on one chart.
 - **The load center, not the largest city,** because the largest city can be another operator's: Los Angeles is served by LADWP, not CAISO, and Chicago sits at PJM's western edge.
-- **Each point was checked.** [`scripts/weather_point_check.py`](../scripts/weather_point_check.py) fits each operator's daily demand to its point's heating and cooling degree-days. Every fit has R² of 0.71 or more, so no city was swapped ([README](../README.md#weather-point-check)).
+- **Each point was checked.** [`scripts/weather_point_check.py`](../scripts/weather_point_check.py) fits each operator's daily demand to its point's heating and cooling degree-days. Every fit has R² of 0.71 or more, so no city was swapped ([Data](data.md#weather-point-check)).
 
 **Alternatives considered.**
 
@@ -137,8 +137,8 @@ The naive forecast and each operator forecast are reported beside the scores as 
 
 ## Tools and where they run
 
-**Decision.** MLflow on SQLite for runs and the registry, Great Expectations 1.x for validation and Data Docs, Evidently for drift and performance reports, FastAPI in a Docker image for requests, Streamlit for monitoring and review, pytest and GitHub Actions for CI. `uv` with `uv.lock` pins everything; Colab installs only the direct dependencies ([ADR 0002](adr/0002-colab-installs-direct-pins-only.md)).
+**Decision.** MLflow on SQLite for runs and the registry, Great Expectations 1.x for validation and Data Docs, Evidently for drift and performance reports, FastAPI in a Docker image for requests, Streamlit for monitoring and review, pytest and GitHub Actions for CI, Material for MkDocs on GitHub Pages for this documentation. `uv` with `uv.lock` pins everything; Colab installs only the direct dependencies ([ADR 0002](adr/0002-colab-installs-direct-pins-only.md)).
 
 **Why.** Each is free, open source, runs from files with no server to manage, and is a tool students will meet at work. SQLite keeps the registry in one file that git can carry on `live`. Direct dependencies are pinned to Colab's preinstalled versions where Colab has them, so notebooks start fast.
 
-**Consequences.** Everything a run writes goes in one state folder (the repository, or the folder `GRID_FORECAST_STATE` names), which the schedule, the container and the [precomputed artifacts](../artifacts/README.md) all use the same way. No component scales past one machine, which this problem never needs.
+**Consequences.** Everything a run writes goes in one state folder (the repository, or the folder `GRID_FORECAST_STATE` names), which the schedule, the container and the [precomputed artifacts](../artifacts/README.md) all use the same way. No component scales past one machine, which this problem never needs. Material for MkDocs reaches end of life on 2027-05-05; it is pinned, and a pinned static build keeps working after that. Its successor, Zensical, reads the same `mkdocs.yml`, so moving to it is a configuration change, made when it's needed.

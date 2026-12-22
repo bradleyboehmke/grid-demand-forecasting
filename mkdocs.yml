@@ -1,0 +1,64 @@
+# The documentation site, published to GitHub Pages by .github/workflows/docs.yml.
+# A copy made from the template: replace bradleyboehmke/grid-demand-forecasting and
+# bradleyboehmke.github.io below with your copy's (README, "Your own copy").
+site_name: Grid demand forecasting
+site_url: https://bradleyboehmke.github.io/grid-demand-forecasting/
+repo_url: https://github.com/bradleyboehmke/grid-demand-forecasting
+repo_name: grid-demand-forecasting
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.footer
+    - navigation.top
+
+# Links that leave docs/ open the file on GitHub (site_hooks.py).
+hooks:
+  - site_hooks.py
+
+exclude_docs: |
+  agents/
+
+# Under --strict, a page missing from nav or a link to a missing anchor fails the build.
+validation:
+  nav:
+    omitted_files: warn
+  links:
+    anchors: warn
+    unrecognized_links: warn
+
+markdown_extensions:
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.snippets:
+      base_path: [.]
+      check_paths: true
+
+nav:
+  - Home: index.md
+  - Get started: get-started.md
+  - Levels:
+      - Level 0: levels/level-0.md
+      - Level 1: levels/level-1.md
+      - Level 2: levels/level-2.md
+  - Data: data.md
+  - Architecture: architecture.md
+  - Design: design.md
+  - Model card: model-card.md
+  - Decisions:
+      - adr/index.md
+      - adr/0001-weather-from-previous-runs-archive.md
+      - adr/0002-colab-installs-direct-pins-only.md
+  - Glossary: glossary.md
+  - Notebooks: https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/notebooks/README.md
+  - Failure scenarios: https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/scenarios/README.md
+  - Precomputed artifacts: https://github.com/bradleyboehmke/grid-demand-forecasting/blob/main/artifacts/README.md

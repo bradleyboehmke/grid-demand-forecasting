@@ -132,7 +132,7 @@ Mean absolute SHAP value on 3,000 training hours, in MW: how far each feature mo
 
 ## Caveats and recommendations
 
-- **One weather point per operator** is a simplification, crudest for PJM, which spans 13 states and the District of Columbia. The [weather-point check](../README.md#weather-point-check) gives each point's fit.
+- **One weather point per operator** is a simplification, crudest for PJM, which spans 13 states and the District of Columbia. The [weather-point check](data.md#weather-point-check) gives each point's fit.
 - **The holdout is six weeks of late autumn.** It shows nothing about summer peaks or winter extremes, and the gate, which uses the same window, can't either. Read monitoring through the seasons before trusting a score.
 - **Training and serving must see the same weather.** The model trains on forecasts made 48 hours ahead because that is all it has at the issue time. A model trained on observed weather scores better offline and worse in production ([stage 8's scenario](../scenarios/observed-weather/README.md)).
 - **Monitoring scores raw actuals**, without raw validation, so SRP looks worse there than on the holdout.

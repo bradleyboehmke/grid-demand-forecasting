@@ -82,7 +82,7 @@ Everything a run writes (`mlflow.db`, `mlartifacts/`, `gx/`, `predictions/`, `re
 
 ## Stage 1: Framing
 
-The problem, and the three maturity levels the system was built in. Each level takes one job away from a person.
+The problem, and the three maturity levels the system was built in. Each level takes one job away from a person. The [README](../README.md) has a coarser version of this diagram; each level's page ([0](levels/level-0.md), [1](levels/level-1.md), [2](levels/level-2.md)) walks through it.
 
 ```mermaid
 flowchart TB

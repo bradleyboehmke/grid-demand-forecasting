@@ -63,3 +63,20 @@ jobs:
       - name: Container logs
         if: always()
         run: docker logs api || true
+
+  docs:
+    # Builds the documentation site strictly: a broken link or anchor, or a page missing from the
+    # navigation, fails it. Only this job installs the docs group. Publishing is docs.yml's job.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+          python-version: "3.13"
+      - name: Install the site's tool from the lock
+        run: uv sync --frozen --only-group docs
+      - name: Build the site
+        run: uv run --frozen --only-group docs mkdocs build --strict
+        env:
+          NO_MKDOCS_2_WARNING: "1"

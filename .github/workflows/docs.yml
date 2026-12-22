@@ -1,0 +1,43 @@
+name: Docs site
+
+# Builds the documentation site from docs/ and publishes it to GitHub Pages on every push to main.
+# Only this repository publishes: a copy made from the template skips the job until you change the
+# `if:` line to your copy's name and choose "GitHub Actions" as its Pages source (README, "Your own copy").
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'bradleyboehmke/grid-demand-forecasting'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+          python-version: "3.13"
+      - name: Install the site's tool from the lock
+        run: uv sync --frozen --only-group docs
+      - name: Build the site
+        run: uv run --frozen --only-group docs mkdocs build --strict
+        env:
+          NO_MKDOCS_2_WARNING: "1"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v5

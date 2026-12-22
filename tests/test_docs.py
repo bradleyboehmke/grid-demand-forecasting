@@ -1,5 +1,6 @@
-"""The documents in docs/: the architecture diagrams, the model card and the design document."""
+"""The README and the documents in docs/, and the documentation site's link rewrite."""
 
+import importlib.util
 import re
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from grid_forecast import model
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
+REPO = "https://github.com/bradleyboehmke/grid-demand-forecasting"
 STAGES = ["Framing", "Data", "Model development", "Deployment", "Monitoring", "Testing", "Responsible ML",
           "Whole system"]
 
@@ -71,11 +73,47 @@ def test_design_document_records_each_decision():
         assert "**Why.**" in found[decision], f"{decision} doesn't say why"
 
 
-def test_every_relative_link_in_docs_resolves():
+def test_every_relative_link_in_the_readme_and_docs_resolves():
     broken = []
-    for doc in DOCS.rglob("*.md"):
+    for doc in [ROOT / "README.md", *DOCS.rglob("*.md")]:
         for target in re.findall(r"\]\(([^)\s]+)\)", doc.read_text()):
             path = target.split("#")[0]
             if path and not re.match(r"[a-z]+:", path) and not (doc.parent / path).exists():
                 broken.append(f"{doc.relative_to(ROOT)}: {target}")
     assert not broken, "\n".join(broken)
+
+
+def test_readme_keeps_the_headings_lessons_and_the_site_link_to():
+    """Lessons link to these anchors (#level-0-manual and so on): rename one only together with
+    a search of the field guide for it. The site's pages link to the last two."""
+    headings = re.findall(r"^#+ (.+)$", (ROOT / "README.md").read_text(), flags=re.MULTILINE)
+    for heading in ["Level 0: manual", "Level 1: pipeline", "Sources and licenses", "Your own copy"]:
+        assert heading in headings, heading
+
+
+def site_hooks():
+    """The site's build hook, loaded from its file: it imports without MkDocs installed."""
+    spec = importlib.util.spec_from_file_location("site_hooks", ROOT / "site_hooks.py")
+    hooks = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(hooks)
+    return hooks
+
+
+def test_site_links_leaving_docs_open_the_file_on_github():
+    rewrite = site_hooks().rewrite_links
+    assert (rewrite("The [gate](../config/gate.yaml).", "design.md", REPO)
+            == f"The [gate]({REPO}/blob/main/config/gate.yaml).")
+
+
+def test_site_links_from_a_subfolder_keep_their_anchor():
+    rewrite = site_hooks().rewrite_links
+    assert (rewrite("See [it](../../README.md#sources-and-licenses).", "levels/level-0.md", REPO + "/")
+            == f"See [it]({REPO}/blob/main/README.md#sources-and-licenses).")
+
+
+def test_site_links_within_docs_anchors_and_urls_are_unchanged():
+    rewrite = site_hooks().rewrite_links
+    for text, page in [("[ADR](adr/0001-x.md)", "design.md"), ("[data](../data.md#the-operators)", "levels/level-1.md"),
+                       ("[below](#the-gate)", "design.md"), ("[EIA](https://www.eia.gov/)", "data.md"),
+                       ("[Level 0](levels/level-0.md)", "index.md")]:
+        assert rewrite(text, page, REPO) == text
