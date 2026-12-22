@@ -2,7 +2,7 @@
 
 One master diagram of the whole system, then a zoomed view for each stage of the course. The diagrams are [Mermaid](https://mermaid.js.org/) written in this file: GitHub draws them, and editing the text here changes the picture. Terms like *champion* and *issue time* are defined in [`GLOSSARY.md`](../GLOSSARY.md); why the system is built this way is in the [design document](design.md).
 
-The system as `main` holds it is level 2. Each part is labelled with the level that added it, so the diagrams also show what the tags `level-0-manual` and `level-1-pipeline` hold.
+`main` holds level 1 and the parts of level 2 built so far. Each part is labelled with the level that added it, so the diagrams also show what the tags `level-0-manual` and `level-1-pipeline` hold.
 
 ## The whole system
 
@@ -62,7 +62,7 @@ flowchart LR
     app -- "accept or override" --> log
     reports --> person
     app --> person
-    person -. "Monday retraining,<br/>or approve an earlier version" .-> approve
+    person -. "approve a Monday candidate,<br/>or an earlier version to roll back" .-> approve
 ```
 
 **Read it left to right.** Data comes from two free sources into a fixed snapshot and a daily refresh. The training pipeline validates it, builds features, trains a candidate and scores it against the champion. Every candidate goes into the registry, and from level 2 only a person's approval moves the champion. The daily batch job forecasts tomorrow with the champion and logs it; the API answers single hours on request. Monitoring reads the log, and a person decides what to do next.
@@ -173,7 +173,8 @@ flowchart TB
     gate -- "otherwise" --> failed["Version tagged gate: failed<br/>champion stays"]
     passed --> lvl{"--await-approval?"}
     lvl -- "no (level 1)" --> promote["champion alias moves"]
-    lvl -- "yes (level 2)" --> wait["Awaiting approval"]
+    lvl -- "yes (level 2), and there is<br/>already a champion" --> wait["Awaiting approval"]
+    lvl -- "yes, but no champion yet" --> promote
     wait -- "promote.py VERSION" --> promote
     promote --> reg
     train -.-> mlflow["MLflow run: settings, rows dropped,<br/>every score, the gate's reason"]
@@ -276,7 +277,7 @@ flowchart TB
     queue --> person(["A reviewer"])
     person -- "accept" --> served1
     person -- "override" --> served2["Operator forecast is served<br/>for that operator's day"]
-    person --> reviews[("reviews.parquet:<br/>who, when, which, why")]
+    person --> reviews[("reviews.parquet: operator, target day,<br/>decision, difference, reviewer, time")]
     served1 --> scored["Both forecasts scored<br/>once actuals arrive"]
     served2 --> scored
     scored --> helped["Monitoring page:<br/>did reviews help?"]

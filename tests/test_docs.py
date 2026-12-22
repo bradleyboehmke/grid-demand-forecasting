@@ -20,6 +20,7 @@ def sections(text: str) -> dict[str, str]:
 
 
 def mermaid_blocks(text: str) -> list[str]:
+    """The source of each ```mermaid fenced block."""
     return re.findall(r"^```mermaid\n(.*?)^```", text, flags=re.MULTILINE | re.DOTALL)
 
 

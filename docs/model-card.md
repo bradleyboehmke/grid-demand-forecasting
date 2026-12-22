@@ -105,7 +105,7 @@ The same model is not equally good for every operator, and who gets the worse fo
 
 Peak hours are each operator's top tenth of holdout hours by demand. A negative signed error means the forecast ran low.
 
-- **Peaks are worst everywhere.** In each operator's highest-demand hours, which matter most to a grid, MAPE is 1 to 3 points higher than over all hours.
+- **Peaks are worst everywhere.** In each operator's highest-demand hours, which matter most to a grid, MAPE is 0.9 to 3.2 points higher than over all hours.
 - **ERCOT and PJM run low.** On the holdout the model under-forecasts both by about 3% on average; for PJM that is about 3,000 MW an hour. The other operators are close to unbiased.
 - **PSCO has the highest error among the gated operators.** It is a small system, so a given swing in MW is a larger share of demand. Its operator forecast is far worse (22%), so the model still serves PSCO better than anything else on hand.
 - **The percentage hides the size.** PJM's 3.3% is the largest error in MW, twenty times NEVP's.
@@ -137,4 +137,4 @@ Mean absolute SHAP value on 3,000 training hours, in MW: how far each feature mo
 - **Training and serving must see the same weather.** The model trains on forecasts made 48 hours ahead because that is all it has at the issue time. A model trained on observed weather scores better offline and worse in production ([stage 8's scenario](../scenarios/observed-weather/README.md)).
 - **Monitoring scores raw actuals**, without raw validation, so SRP looks worse there than on the holdout.
 - **Scores are from one run on one window.** Retraining on newer data moves them. Read the champion's own run in MLflow before relying on the numbers here.
-- **No personal data.** Inputs are operator-level demand and weather at a city. The people affected by a bad forecast are those who depend on the grid; this model isn't used to run one.
+- **No personal data.** Inputs are operator-level demand and the weather forecast for a city. The people affected by a bad forecast are those who depend on the grid; this model isn't used to run one.

@@ -11,8 +11,8 @@ That purpose sets the constraints every decision below answers to:
 - **Free, with no accounts or keys.** Every student must run it in free Colab or a Codespace. Data comes from EIA and Open-Meteo, which need no key; state lives in files, not services.
 - **Reproducible.** A lesson written in January must give the same numbers in April. What lessons run against can't change during a term.
 - **Real.** Real data with its real mess, real operator forecasts to compare with, and a real daily schedule, so monitoring has something true to show.
-- **Small.** Levels 0 and 1 run end to end in free Colab in under five minutes. Each tool is one a student meets once and can read in an afternoon.
-- **Built in maturity order.** Level 0 (manual), level 1 (pipeline) and level 2 (tests, container, approval) are each tagged, so stage 1 can show what each level adds.
+- **Small.** Levels 0 and 1 must run end to end in free Colab in under five minutes, the test set for the 2027-01-15 go/no-go. Each tool is one a student meets once and can read in an afternoon.
+- **Built in maturity order.** Level 0 (manual), level 1 (pipeline), then level 2 (tests, container, approval). Each level is tagged once it is finished (`level-0-manual` and `level-1-pipeline` so far), so stage 1 can show what each level adds.
 
 ## The forecast definition
 
@@ -31,7 +31,7 @@ That purpose sets the constraints every decision below answers to:
 - *Lags as short as each hour allows (from 12 hours for PJM's first target hour up to 39 for the Pacific's last):* rejected. Small gains, a rule per hour, and the easiest place for leakage to creep in.
 - *Rescore when actuals are revised:* rejected, scores would change after a person had acted on them.
 
-**Consequences.** For its early target hours the model forecasts without the most recent day and a half of demand, which costs accuracy on days that turn sharply, such as a cold front's arrival. The ERCOT and PJM operator forecasts, made later and with more data, beat it.
+**Consequences.** For its early target hours the model forecasts without the most recent day and a half of demand, which costs accuracy on days that turn sharply, such as a cold front's arrival. The ERCOT and PJM operator forecasts, made with data the model doesn't have, such as the most recent hours of demand, beat it.
 
 ## The weather points
 
@@ -56,7 +56,7 @@ That purpose sets the constraints every decision below answers to:
 
 **Why.** At the issue time, the target day hasn't happened: the only weather that exists is a forecast. A model trained on observed weather learns from inputs cleaner than any it will get, scores better offline and forecasts worse in production. Stage 8's [failure scenario](../scenarios/observed-weather/README.md) shows it passing the promotion gate.
 
-**Consequences.** Weather and training rows start 2024-02-01, where that archive becomes complete, two months after demand starts.
+**Consequences.** Weather forecasts, and so training rows, start 2024-02-01, where that archive becomes complete, two months after demand starts.
 
 ## The raw snapshot
 
@@ -77,7 +77,7 @@ The naive forecast and each operator forecast are reported beside the scores as 
 
 **Why.**
 
-- **Against the champion, not a yardstick.** ERCOT's and PJM's operator forecasts are likely unbeatable even with weather. A gate requiring the model to beat them would refuse every candidate.
+- **Against the champion, not a yardstick.** ERCOT's and PJM's operator forecasts are likely unbeatable even with a weather forecast. A gate requiring the model to beat them would refuse every candidate.
 - **An average and a floor per operator.** An average alone lets a candidate trade one operator's forecasts for another's. The [gate-failure scenario](../scenarios/gate-failure/README.md) is exactly that: better overall, worse for NEVP, refused.
 - **Relative, not in percentage points.** ERCOT's model forecast sits near 3% and PSCO's near 6%. A fixed number of points would be loose for one and tight for the other.
 - **Six weeks.** Long enough to cover every day of the week several times; short enough to be recent. It is also the holdout, so the gate and the model card report the same scores.
