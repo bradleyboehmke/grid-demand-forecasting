@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-labelledby="t">
+  <title id="t">Grid demand forecasting: two days of hourly electricity demand, then a day-ahead forecast with its uncertainty band, for six U.S. grid operators</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1324"/><stop offset="1" stop-color="#132a4a"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#7fa7d9" stroke-opacity="0.09"/>
+    </pattern>
+    <radialGradient id="fade" cx="0.75" cy="0.5" r="0.7">
+      <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <mask id="gridmask"><rect width="1280" height="400" fill="url(#fade)"/></mask>
+    <linearGradient id="actual" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffb347" stop-opacity="0.35"/><stop offset="1" stop-color="#ffb347"/>
+    </linearGradient>
+    <linearGradient id="under" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb347" stop-opacity="0.22"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-10%" y="-30%" width="120%" height="160%">
+      <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .title { font-size: 50px; font-weight: 700; fill: #ffffff; letter-spacing: -0.5px; }
+      .sub { font-size: 21px; fill: #a9bdd6; }
+      .chip { font-size: 14px; font-weight: 600; fill: #dbe6f3; letter-spacing: 0.6px; }
+      .label { font-size: 13px; fill: #a9bdd6; letter-spacing: 0.4px; }
+    </style>
+  </defs>
+  <rect width="1280" height="400" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="400" fill="url(#grid)" mask="url(#gridmask)"/>
+
+  <text x="64" y="168" class="title">Grid demand forecasting</text>
+  <text x="64" y="212" class="sub">Day-ahead, hourly electricity demand for six U.S. grid operators</text>
+  <rect x="64" y="262" width="80" height="30" rx="15" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.18"/><text x="104" y="282" text-anchor="middle" class="chip">ERCOT</text><rect x="154.5" y="262" width="60" height="30" rx="15" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.18"/><text x="184" y="282" text-anchor="middle" class="chip">PJM</text><rect x="224.0" y="262" width="70" height="30" rx="15" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.18"/><text x="259" y="282" text-anchor="middle" class="chip">PSCO</text><rect x="304.0" y="262" width="70" height="30" rx="15" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.18"/><text x="339" y="282" text-anchor="middle" class="chip">NEVP</text><rect x="384.0" y="262" width="80" height="30" rx="15" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.18"/><text x="424" y="282" text-anchor="middle" class="chip">CAISO</text><rect x="474.5" y="262" width="60" height="30" rx="15" fill="#ffffff" fill-opacity="0.07" stroke="#ffffff" stroke-opacity="0.18"/><text x="504" y="282" text-anchor="middle" class="chip">SRP</text>
+
+  <path d="M700.0,226.5 L703.6,225.7 L707.2,227.5 L710.8,232.2 L714.3,238.4 L717.9,243.6 L721.5,245.7 L725.1,243.9 L728.7,239.0 L732.2,232.6 L735.8,226.0 L739.4,218.9 L743.0,210.5 L746.6,200.1 L750.2,188.5 L753.8,178.4 L757.3,173.0 L760.9,174.2 L764.5,181.4 L768.1,191.7 L771.7,201.4 L775.2,207.9 L778.8,210.7 L782.4,211.3 L786.0,211.8 L789.6,213.6 L793.2,216.1 L796.8,217.9 L800.3,217.1 L803.9,213.2 L807.5,206.8 L811.1,199.2 L814.7,191.5 L818.2,183.5 L821.8,174.4 L825.4,163.5 L829.0,151.8 L832.6,141.8 L836.2,136.5 L839.8,138.2 L843.3,146.9 L846.9,160.0 L850.5,173.9 L854.1,185.3 L857.7,193.1 L861.2,197.9 L864.8,201.6 L868.4,205.6 L872.0,214.9 L875.6,219.3 L879.2,222.9 L882.8,225.0 L886.3,226.0 L889.9,227.1 L893.5,229.1 L897.1,231.3 L900.7,232.0 L904.2,229.1 L907.8,221.6 L911.4,210.0 L915.0,196.6 L918.6,184.3 L922.2,175.4 L925.8,170.8 L929.3,170.1 L932.9,172.2 L936.5,176.1 L940.1,181.2 L943.7,187.6 L947.2,195.0 L950.8,202.5 L954.4,208.6 L958.0,211.8 L961.6,211.8 L965.2,209.5 L968.8,206.7 L972.3,205.1 L975.9,204.7 L979.5,204.0 L983.1,200.6 L986.7,192.9 L990.2,180.9 L993.8,166.6 L997.4,153.3 L1001.0,143.5 L1004.6,138.7 L1008.2,138.7 L1011.8,142.2 L1015.3,148.2 L1018.9,156.2 L1022.5,166.2 L1026.1,177.8 L1029.7,189.9 L1033.2,200.4 L1036.8,207.5 L1040.4,210.5 L1044.0,215.0 L1044.0,316 L700,316 Z" fill="url(#under)"/>
+  <path d="M1044.0,209.5 L1047.6,211.5 L1051.2,214.3 L1054.8,217.7 L1058.3,221.5 L1061.9,224.8 L1065.5,227.1 L1069.1,227.4 L1072.7,225.5 L1076.2,220.9 L1079.8,213.9 L1083.4,204.7 L1087.0,194.0 L1090.6,182.8 L1094.2,172.8 L1097.8,165.6 L1101.3,162.7 L1104.9,164.4 L1108.5,170.1 L1112.1,177.9 L1115.7,186.2 L1119.2,193.4 L1122.8,198.7 L1126.4,202.2 L1130.0,204.1 L1133.6,205.1 L1137.2,205.3 L1140.8,205.0 L1144.3,204.0 L1147.9,202.0 L1151.5,198.6 L1155.1,193.2 L1158.7,185.6 L1162.2,175.7 L1165.8,164.1 L1169.4,152.1 L1173.0,141.6 L1176.6,134.3 L1180.2,131.7 L1183.8,134.4 L1187.3,141.8 L1190.9,152.5 L1194.5,164.5 L1198.1,176.2 L1201.7,186.2 L1205.2,193.9 L1208.8,199.4 L1212.4,202.9 L1216.0,210.0 L1216.0,243.0 L1212.4,235.4 L1208.8,231.5 L1205.2,225.6 L1201.7,217.4 L1198.1,206.9 L1194.5,194.8 L1190.9,182.2 L1187.3,171.1 L1183.8,163.3 L1180.2,160.2 L1176.6,162.3 L1173.0,169.1 L1169.4,179.2 L1165.8,190.7 L1162.2,201.8 L1158.7,211.2 L1155.1,218.4 L1151.5,223.3 L1147.9,226.3 L1144.3,227.8 L1140.8,228.4 L1137.2,228.2 L1133.6,227.5 L1130.0,226.1 L1126.4,223.7 L1122.8,219.8 L1119.2,214.0 L1115.7,206.4 L1112.1,197.6 L1108.5,189.3 L1104.9,183.2 L1101.3,181.0 L1097.8,183.5 L1094.2,190.2 L1090.6,199.8 L1087.0,210.5 L1083.4,220.8 L1079.8,229.5 L1076.2,236.1 L1072.7,240.1 L1069.1,241.6 L1065.5,240.8 L1061.9,238.1 L1058.3,234.3 L1054.8,230.1 L1051.2,226.2 L1047.6,223.0 L1044.0,220.5 Z" fill="#4fd1c5" fill-opacity="0.16"/>
+  <path d="M700.0,226.5 L703.6,225.7 L707.2,227.5 L710.8,232.2 L714.3,238.4 L717.9,243.6 L721.5,245.7 L725.1,243.9 L728.7,239.0 L732.2,232.6 L735.8,226.0 L739.4,218.9 L743.0,210.5 L746.6,200.1 L750.2,188.5 L753.8,178.4 L757.3,173.0 L760.9,174.2 L764.5,181.4 L768.1,191.7 L771.7,201.4 L775.2,207.9 L778.8,210.7 L782.4,211.3 L786.0,211.8 L789.6,213.6 L793.2,216.1 L796.8,217.9 L800.3,217.1 L803.9,213.2 L807.5,206.8 L811.1,199.2 L814.7,191.5 L818.2,183.5 L821.8,174.4 L825.4,163.5 L829.0,151.8 L832.6,141.8 L836.2,136.5 L839.8,138.2 L843.3,146.9 L846.9,160.0 L850.5,173.9 L854.1,185.3 L857.7,193.1 L861.2,197.9 L864.8,201.6 L868.4,205.6 L872.0,214.9 L875.6,219.3 L879.2,222.9 L882.8,225.0 L886.3,226.0 L889.9,227.1 L893.5,229.1 L897.1,231.3 L900.7,232.0 L904.2,229.1 L907.8,221.6 L911.4,210.0 L915.0,196.6 L918.6,184.3 L922.2,175.4 L925.8,170.8 L929.3,170.1 L932.9,172.2 L936.5,176.1 L940.1,181.2 L943.7,187.6 L947.2,195.0 L950.8,202.5 L954.4,208.6 L958.0,211.8 L961.6,211.8 L965.2,209.5 L968.8,206.7 L972.3,205.1 L975.9,204.7 L979.5,204.0 L983.1,200.6 L986.7,192.9 L990.2,180.9 L993.8,166.6 L997.4,153.3 L1001.0,143.5 L1004.6,138.7 L1008.2,138.7 L1011.8,142.2 L1015.3,148.2 L1018.9,156.2 L1022.5,166.2 L1026.1,177.8 L1029.7,189.9 L1033.2,200.4 L1036.8,207.5 L1040.4,210.5 L1044.0,215.0" fill="none" stroke="url(#actual)" stroke-width="3" stroke-linejoin="round" filter="url(#glow)"/>
+  <path d="M1044.0,215.0 L1047.6,217.2 L1051.2,220.2 L1054.8,223.9 L1058.3,227.9 L1061.9,231.5 L1065.5,233.9 L1069.1,234.5 L1072.7,232.8 L1076.2,228.5 L1079.8,221.7 L1083.4,212.8 L1087.0,202.3 L1090.6,191.3 L1094.2,181.5 L1097.8,174.6 L1101.3,171.9 L1104.9,173.8 L1108.5,179.7 L1112.1,187.8 L1115.7,196.3 L1119.2,203.7 L1122.8,209.2 L1126.4,212.9 L1130.0,215.1 L1133.6,216.3 L1137.2,216.8 L1140.8,216.7 L1144.3,215.9 L1147.9,214.1 L1151.5,210.9 L1155.1,205.8 L1158.7,198.4 L1162.2,188.7 L1165.8,177.4 L1169.4,165.7 L1173.0,155.3 L1176.6,148.3 L1180.2,145.9 L1183.8,148.8 L1187.3,156.5 L1190.9,167.4 L1194.5,179.6 L1198.1,191.5 L1201.7,201.8 L1205.2,209.7 L1208.8,215.4 L1212.4,219.2 L1216.0,226.5" fill="none" stroke="#4fd1c5" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round" filter="url(#glow)"/>
+  <line x1="1044.0" y1="74" x2="1044.0" y2="322" stroke="#ffffff" stroke-opacity="0.45" stroke-dasharray="2 5"/>
+  <circle cx="1044.0" cy="215.0" r="5" fill="#ffb347"/>
+  <text x="1034.0" y="68" text-anchor="end" class="label">ACTUALS</text>
+  <text x="1054.0" y="68" class="label">FORECAST</text>
+  <text x="1044.0" y="346" text-anchor="middle" class="label">issue time</text>
+</svg>

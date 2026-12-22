@@ -1,8 +1,8 @@
 # Architecture
 
-One master diagram of the whole system, then a zoomed view for each stage of the course. The diagrams are [Mermaid](https://mermaid.js.org/) written in this file: GitHub draws them, and editing the text here changes the picture. Terms like *champion* and *issue time* are defined in [`GLOSSARY.md`](../GLOSSARY.md); why the system is built this way is in the [design document](design.md).
+This page starts with one diagram of the whole system, then zooms in on each stage of the course. The diagrams are written in this file as [Mermaid](https://mermaid.js.org/), a text format for diagrams. GitHub draws them, so editing the text here changes the picture. Terms like *champion* and *issue time* are defined in [`GLOSSARY.md`](../GLOSSARY.md); why the system is built this way is in the [design document](design.md).
 
-`main` holds level 1 and the parts of level 2 built so far. Each part is labelled with the level that added it, so the diagrams also show what the tags `level-0-manual` and `level-1-pipeline` hold.
+`main` holds level 1 and the parts of level 2 built so far. Each part carries a label for the level that added it, so the diagrams also show what the tags `level-0-manual` and `level-1-pipeline` hold.
 
 ## The whole system
 
@@ -65,9 +65,9 @@ flowchart LR
     person -. "approve a Monday candidate,<br/>or an earlier version to roll back" .-> approve
 ```
 
-**Read it left to right.** Data comes from two free sources into a fixed snapshot and a daily refresh. The training pipeline validates it, builds features, trains a candidate and scores it against the champion. Every candidate goes into the registry, and from level 2 only a person's approval moves the champion. The daily batch job forecasts tomorrow with the champion and logs it; the API answers single hours on request. Monitoring reads the log, and a person decides what to do next.
+**Read it left to right.** Data comes from two free sources into a fixed snapshot and a daily refresh. The training pipeline validates it, builds features, trains a candidate and scores it against the champion. Every candidate goes into the registry. From level 2 on, only a person's approval moves the champion. The daily batch job forecasts tomorrow with the champion and logs the forecast. The API answers one target hour at a time, on request. Monitoring reads the log, and a person decides what to do next.
 
-**What runs where, and when.**
+**What runs where, and when.** Each part of the system runs in one place, on its own trigger.
 
 | Part | Runs | When |
 |---|---|---|
@@ -78,11 +78,11 @@ flowchart LR
 | API, Streamlit app, MLflow UI | Codespaces, a devcontainer or the Docker image ([`serve_all.sh`](../scripts/serve_all.sh)) | When a student starts them |
 | Failure scenarios | Anywhere, each in its own state folder | When a lab runs one |
 
-Everything a run writes (`mlflow.db`, `mlartifacts/`, `gx/`, `predictions/`, `reports/`) goes in one *state folder*: the repository, or the folder `GRID_FORECAST_STATE` names. On the schedule that folder is the `live` branch.
+Everything a run writes (`mlflow.db`, `mlartifacts/`, `gx/`, `predictions/`, `reports/`) goes in one *state folder*. That's the repository, unless the `GRID_FORECAST_STATE` environment variable names another folder. On the schedule, the state folder is the `live` branch.
 
 ## Stage 1: Framing
 
-The problem, and the three maturity levels the system was built in. Each level takes one job away from a person.
+Framing covers the problem and the three maturity levels the system was built in. Each level takes one job away from a person. The [README](../README.md) has a coarser version of this diagram; each level's page ([0](levels/level-0.md), [1](levels/level-1.md), [2](levels/level-2.md)) walks through it.
 
 ```mermaid
 flowchart TB
@@ -109,7 +109,7 @@ flowchart TB
     L1 -- "who tests changes,<br/>approves a new champion?" --> L2
 ```
 
-**The forecast being framed.** At the issue time, 13:00 US Eastern, forecast every target hour of the next target day in each operator's local time, for six operators. A feature may use only what existed by the issue time:
+**The forecast being framed.** At the issue time, 13:00 US Eastern, the system forecasts every target hour of the next target day for six operators, in each operator's local time. A feature may use only what existed by the issue time:
 
 ```mermaid
 flowchart LR
@@ -122,7 +122,7 @@ flowchart LR
 
 ## Stage 2: Data
 
-From two sources to a feature table that passed validation. Raw validation's row rules drop bad hours; its batch rules, and any failed feature check, stop the run.
+Data moves from two sources to a feature table that has passed validation. Raw validation's row rules check one hour at a time and drop the bad ones. Its batch rules check the data as a whole, and breaking one stops the run. So does any failed feature check.
 
 ```mermaid
 flowchart TB
@@ -149,7 +149,7 @@ flowchart TB
     scenario>"Scenario: invalid-data<br/>a week fetched twice"] -.-> raw
 ```
 
-The rules and their reasons are in [`config/validation.yaml`](../config/validation.yaml). The precomputed [validated demand and feature table](../artifacts/README.md) let a stage start here.
+The rules and their reasons are in [`config/validation.yaml`](../config/validation.yaml). The precomputed [validated demand and feature table](../artifacts/README.md) let you start a stage from here.
 
 ## Stage 3: Model development
 
@@ -182,11 +182,11 @@ flowchart TB
     scenario>"Scenario: gate-failure<br/>better overall, worse for NEVP"] -.-> gate
 ```
 
-Settings are in [`config/model.yaml`](../config/model.yaml) and the gate's limit in [`config/gate.yaml`](../config/gate.yaml). The [model card](model-card.md) describes the champion this produces.
+The settings are in [`config/model.yaml`](../config/model.yaml), and the gate's limit is in [`config/gate.yaml`](../config/gate.yaml). The [model card](model-card.md) describes the champion this produces.
 
 ## Stage 4: Deployment
 
-Two ways out of the registry. The daily batch job is the forecast the system stands behind; the API answers one target hour on request, with the same features.
+The champion leaves the registry two ways. The daily batch job makes the forecast the system stands behind. The API answers one target hour on request, with the same features.
 
 ```mermaid
 flowchart LR
@@ -209,11 +209,11 @@ flowchart LR
     scenario>"Scenario: api-schema-mismatch<br/>a client posts the model's features"] -.-> e422
 ```
 
-The API's answers aren't logged, and it keeps the champion it loaded until it restarts. Both servings build features with [`features.py`](../src/grid_forecast/features.py), as training does.
+The API's answers aren't logged, and it keeps the champion it loaded until it restarts. The batch job and the API both build features with [`features.py`](../src/grid_forecast/features.py), as training does.
 
 ## Stage 5: Monitoring
 
-Each daily run scores the days whose actuals have arrived, then writes two reports. Drift compares the model's inputs with a fixed reference; performance scores the forecasts.
+Each daily run scores the days whose actuals have arrived, then writes two reports. The drift report compares the model's inputs with a fixed reference. The performance report scores the forecasts.
 
 ```mermaid
 flowchart TB
@@ -262,7 +262,7 @@ flowchart LR
     scenario>"Scenario: ci-failure<br/>a feature reads past the issue time"] -.-> pytest
 ```
 
-The feature tests in [`tests/test_features.py`](../tests/test_features.py) are what catch leakage past the issue time.
+The feature tests in [`tests/test_features.py`](../tests/test_features.py) catch leakage, which is when a feature reads data from after the issue time.
 
 ## Stage 7: Responsible ML
 
@@ -288,9 +288,9 @@ The threshold is in [`config/review.yaml`](../config/review.yaml). How errors di
 
 ## Stage 8: Whole system
 
-The teardown. Every stage's failure scenario attaches somewhere on the loop, and stage 8's own flaw crosses the whole system: a variant trained on observed weather looks better at every check and is worse in production.
+Stage 8 takes the whole system apart. Every stage's failure scenario attaches somewhere on the loop. Stage 8's own flaw crosses the whole system: a variant trained on observed weather looks better at every check and is worse in production.
 
-Where each scenario breaks the loop:
+The first diagram shows where each scenario breaks the loop.
 
 ```mermaid
 flowchart LR
@@ -304,7 +304,7 @@ flowchart LR
     s8>"8 observed-weather"] -.-> g
 ```
 
-Stage 8's flaw, which no single check catches:
+The second shows stage 8's flaw, which no single check catches.
 
 ```mermaid
 flowchart LR
@@ -321,4 +321,4 @@ flowchart LR
     champion --> served
 ```
 
-Every gate passed because each was checking the wrong thing: the training data didn't match what serving would see. The fix is the one the champion already uses ([ADR 0001](adr/0001-weather-from-previous-runs-archive.md)). The scenarios are in [`scenarios/`](../scenarios/README.md).
+Every offline check passed, because each one scored the variant on observed weather, and serving never has observed weather at the issue time. The fix is the one the champion already uses: train on the weather forecast made 48 hours ahead ([ADR 0001](adr/0001-weather-from-previous-runs-archive.md)). The scenarios are in [`scenarios/`](../scenarios/README.md).

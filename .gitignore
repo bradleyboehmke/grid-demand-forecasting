@@ -22,3 +22,6 @@ scenarios/*/state/
 !/artifacts/state/gx/
 !/artifacts/state/predictions/
 !/artifacts/state/reports/
+
+# The documentation site, built by mkdocs
+site/
