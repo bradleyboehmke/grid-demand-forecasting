@@ -1,6 +1,6 @@
 # Observed weather: better offline, worse in production
 
-**Stage 8, architectural teardown.** A variant trained on observed weather, not archived forecasts. It beats the champion on the holdout, the promotion gate promotes it, and in production it forecasts worse than the champion it replaced.
+**Stage 8, whole system: the architectural teardown.** A variant trained on observed weather, not archived forecasts. It beats the champion on the holdout, the promotion gate promotes it, and in production it forecasts worse than the champion it replaced.
 
 ```bash
 uv run python -m grid_forecast.scenarios observed-weather

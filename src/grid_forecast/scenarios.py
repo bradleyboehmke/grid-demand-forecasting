@@ -10,8 +10,8 @@
 | 4 Deployment | api-schema-mismatch | A client posts the model's features; the API's schema refuses them |
 | 5 Monitoring | drifted-batch | Cloud cover arrives as a fraction; the drift report flags it |
 | 5 Monitoring | cold-snap | January 2025's arctic outbreak; the champion's errors about double for ERCOT and PJM |
-| 6 CI | ci-failure | A change reads demand past the issue time; the feature tests fail and CI turns red |
-| 8 Architectural teardown | observed-weather | A variant trained on observed weather; better offline, worse in production |
+| 6 Testing | ci-failure | A change reads demand past the issue time; the feature tests fail and CI turns red |
+| 8 Whole system | observed-weather | A variant trained on observed weather; better offline, worse in production |
 
 Each scenario runs in a state folder of its own, scenarios/<name>/state/ in the repository
 (or under the folder GRID_FORECAST_STATE names), emptied first, so it never touches the

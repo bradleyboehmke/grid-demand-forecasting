@@ -1,6 +1,6 @@
 # CI failure: a change that reads demand past the issue time
 
-**Stage 6, CI.** A one-line change to the features looks like an improvement, and CI's tests turn it away.
+**Stage 6, testing.** A one-line change to the features looks like an improvement, and CI's tests turn it away.
 
 ```bash
 uv run python -m grid_forecast.scenarios ci-failure
