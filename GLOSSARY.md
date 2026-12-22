@@ -52,6 +52,10 @@ _Avoid_: Ground truth (alone), observed demand, labels
 The temperature and other weather forecast for an operator's weather point, as it was forecast 48 hours before each target hour. The model trains and predicts on weather forecasts, never on observed weather.
 _Avoid_: Weather (alone), weather data
 
+**Observed weather**:
+The temperature and other weather that actually happened at an operator's weather point, known only after each hour. The model never uses it; stage 8's failure scenario trains a variant on it to show why.
+_Avoid_: Actual weather, weather (alone)
+
 **Weather point**:
 The one city whose weather stands in for an operator's whole territory, chosen at its load center. A deliberate simplification.
 _Avoid_: Station, location

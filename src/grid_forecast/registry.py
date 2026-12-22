@@ -49,11 +49,14 @@ def champion_version(client: MlflowClient) -> str | None:
 
 def champion(client: MlflowClient) -> tuple[lgb.Booster, str] | None:
     """(the champion model, its version), or None before the first promotion."""
-    try:
-        version = client.get_model_version_by_alias(MODEL_NAME, CHAMPION)
-    except MlflowException:
-        return None
-    return mlflow.lightgbm.load_model(_artifacts_under_current_state(client, version.source)), str(version.version)
+    version = champion_version(client)
+    return None if version is None else (load_version(client, version), version)
+
+
+def load_version(client: MlflowClient, version: str) -> lgb.Booster:
+    """Any registered version's model, champion or not."""
+    found = client.get_model_version(MODEL_NAME, version)
+    return mlflow.lightgbm.load_model(_artifacts_under_current_state(client, found.source))
 
 
 def _local_path(uri: str) -> Path:

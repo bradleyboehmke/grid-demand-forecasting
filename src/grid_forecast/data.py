@@ -46,6 +46,15 @@ def load(live: bool = False, snapshot_dir: Path = snapshot.SNAPSHOT_DIR,
     """
     folders = [snapshot_dir, live_dir] if live else [snapshot_dir]
     demand = hourly(_read(snapshot.DEMAND_FILE, folders))
-    weather = _read(snapshot.WEATHER_FILES[open_meteo.FORECAST], folders)
+    return demand, _tidy(_read(snapshot.WEATHER_FILES[open_meteo.FORECAST], folders))
+
+
+def observed_weather(snapshot_dir: Path = snapshot.SNAPSHOT_DIR) -> pd.DataFrame:
+    """The snapshot's observed weather, shaped like load's weather forecasts. The model never uses
+    it: it's known only after each hour. Stage 8's failure scenario trains a variant on it."""
+    return _tidy(_read(snapshot.WEATHER_FILES[open_meteo.OBSERVED], [snapshot_dir]))
+
+
+def _tidy(weather: pd.DataFrame) -> pd.DataFrame:
     weather = weather.astype({v: float for v in open_meteo.VARIABLES})
-    return demand, weather.sort_values(["operator", "time_utc"]).reset_index(drop=True)
+    return weather.sort_values(["operator", "time_utc"]).reset_index(drop=True)
