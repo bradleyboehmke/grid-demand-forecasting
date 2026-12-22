@@ -42,9 +42,9 @@ docker run --rm -p 8000:8000 -v "$PWD:/state" grid-forecast
 
 Add `-v "$PWD/data/live:/app/data/live"` to serve days after the snapshot. MLflow records where each model's files are as an absolute path. The registry ignores that and loads the champion from wherever its state folder is now. That's why a folder written on the schedule's runner still works when you mount it at `/state`.
 
-## The app: monitoring and the review queue
+## The app: monitoring, the review queue and approvals
 
-[`app/`](../../app/streamlit_app.py) is a Streamlit app (a web app written in Python) with two pages. Start it, then open port 8501 (in a Codespace, it's forwarded for you):
+[`app/`](../../app/streamlit_app.py) is a Streamlit app (a web app written in Python) with three pages. Start it, then open port 8501 (in a Codespace, it's forwarded for you):
 
 ```bash
 uv run streamlit run app/streamlit_app.py
@@ -66,11 +66,20 @@ uv run python -m grid_forecast.batch --since 2026-11-02 --today 2026-11-29
 
 One review covers one operator's whole target day, and each day is reviewed once. Decisions go to `predictions/reviews.parquet` beside the prediction log: the operator, the target day, the decision, the difference, the reviewer's name and the time. The logic lives in [`review.py`](../../src/grid_forecast/review.py), and the pages only display it. PSCO waits in the queue every day, because its operator forecast has run 20 to 29% low since spring 2026. Accepting is the right call there. The queue still asks because it can't tell which forecast is wrong, only that the two disagree, and a person can.
 
+**Approvals** is covered under [retraining and approved promotion](#retraining-and-approved-promotion), below.
+
 ## Retraining and approved promotion
 
 The schedule retrains every Monday on the `live` branch with `--await-approval`. As at level 1, the candidate is registered, and the promotion gate's decision is logged and tagged on it. What changes is that a candidate that passes no longer becomes champion on its own. It waits for a person to approve it. The run's summary on the Actions page shows the scores, the gate's reason and the candidate's version. The first champion is the one exception. With no champion to replace, the first candidate that passes becomes champion right away, so a new `live` branch can forecast.
 
 To approve a candidate, run [`.github/workflows/promote.yml`](../../.github/workflows/promote.yml) by hand (Actions > Promote a candidate > Run workflow, or `gh workflow run promote.yml -f version=7`). The workflow moves the `champion` alias in the `live` branch's registry and pushes `live`. The next daily run forecasts with the new champion. The workflow refuses a version that failed the gate, a version that isn't in the registry, and the current champion. To roll back, approve an earlier version. The gate decided on each version when it was trained, against the champion of that day. Approving an older version picks it over the current champion without comparing the two again, so check the runs in the MLflow UI first. Each approval adds a row to `approvals.csv` on `live`: the version, the one it replaced, who approved it and when. The workflow shares the daily job's concurrency group, which lets only one of them run at a time, so the two never push `live` at once.
+
+The app's **Approvals** page puts the evidence and the decision in one place. It shows the champion and who approved it. For each candidate awaiting approval, it shows the holdout MAPE by operator beside the champion's and the yardsticks, and the gate's checks and reason. Candidates that failed the gate are listed apart, with the reason, and can't be approved. Below them are the earlier champions you can roll back to and the history from `approvals.csv`. Before you approve a version whose gate decision was made against a champion other than today's, the page says so. That happens with an older candidate or a rollback. Where **Approve** acts depends on one setting:
+
+- With `GRID_FORECAST_GITHUB_TOKEN` set to a GitHub token that may run workflows, it dispatches `promote.yml`, as above. The approval happens on `live` in the name of the token's owner, and the page shows it once you pull `live` again. A fine-grained token needs *Actions: read and write* on the repository. The page uses only this variable, never a Codespace's own `GITHUB_TOKEN`, so trying out the page never runs the real workflow by accident.
+- Without it, it approves in the app's own state folder, as `grid_forecast.promote` does. On a clone of `live`, that change reaches `live` only once someone commits and pushes it, and the page warns you of that.
+
+The logic is in [`promote.py`](../../src/grid_forecast/promote.py); the page only shows it.
 
 On a local registry, the same steps are:
 

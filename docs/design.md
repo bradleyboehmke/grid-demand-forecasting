@@ -93,7 +93,7 @@ The naive forecast and each operator forecast are reported beside the scores as 
 
 ## Approved promotion
 
-**Decision.** From level 2, scheduled retraining registers each candidate and tags it with the gate's decision. A candidate that passes doesn't become champion on its own, though. It waits until a person runs [`promote.yml`](../.github/workflows/promote.yml) with its version. Only a version that passed can be approved, and approving an earlier version is a rollback. The first champion of a new registry is made without approval, so a fresh `live` branch can forecast. Each approval is recorded as a row in `approvals.csv`.
+**Decision.** From level 2, scheduled retraining registers each candidate and tags it with the gate's decision. A candidate that passes doesn't become champion on its own, though. It waits until a person runs [`promote.yml`](../.github/workflows/promote.yml) with its version. The app's Approvals page shows the evidence beside the decision and can run the workflow for them. Only a version that passed can be approved, and approving an earlier version is a rollback. The first champion of a new registry is made without approval, so a fresh `live` branch can forecast. Each approval is recorded as a row in `approvals.csv`.
 
 **Why.** The gate checks one window and one metric. A person can check what it can't, such as the season, the data behind the run, or news about an operator. Approval also makes someone answerable for each change of champion. At level 1 the gate promotes on its own, and stage 1 teaches the contrast between the two.
 
