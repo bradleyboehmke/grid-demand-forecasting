@@ -1,6 +1,6 @@
 # Grid demand forecasting
 
-Each day at the issue time, this system forecasts every target hour of the next target day's electricity demand for six U.S. grid operators. Once the actuals arrive, it scores each forecast against them and against the operator forecast. It is the reference system for the [Designing ML Systems path](https://github.com/bradleyboehmke/ds-ai-field-guide) and BANA 7075. Terms like *operator*, *issue time* and *champion* are defined in [`GLOSSARY.md`](GLOSSARY.md).
+Each day at the issue time, this system forecasts every target hour of the next target day's electricity demand for six U.S. grid operators. Once the actuals arrive, it scores each forecast against them and against the operator forecast. It is the reference system for the [Designing ML Systems path](https://github.com/bradleyboehmke/ds-ai-field-guide) and BANA 7075. Terms like *operator*, *issue time* and *champion* are defined in [`GLOSSARY.md`](GLOSSARY.md). How the parts fit is drawn in [`docs/architecture.md`](docs/architecture.md), and why they are built this way is in the [design document](docs/design.md).
 
 > **Status: level 1.** Level 0 is tagged `level-0-manual` and level 1 `level-1-pipeline`. Level 2 is under way: tests, CI, the API and its container, the monitoring and review app, and approved promotion are in ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
 
@@ -236,7 +236,7 @@ uv run pytest
 | `data/` | The committed snapshot (`data/snapshot/`) |
 | `tests/` | pytest tests |
 | `Dockerfile` | The API's container |
-| `docs/` | Model card, design document, architecture diagrams and ADRs |
+| `docs/` | The [architecture diagrams](docs/architecture.md), the [design document](docs/design.md), the [model card](docs/model-card.md) and ADRs |
 
 ## Data
 
