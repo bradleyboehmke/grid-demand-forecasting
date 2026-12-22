@@ -111,3 +111,7 @@ _Avoid_: Adjustment, manual forecast, correction
 **Failure scenario**:
 A packaged way to break the system on purpose, run with one command in a state folder of its own, that fails at a known stage and has a README saying what breaks and where to look. Labs use them; lesson notebooks build small versions of their own.
 _Avoid_: Fault injection, chaos test, broken example
+
+**Precomputed artifact**:
+An output a stage would otherwise have to produce first (validated data, a registered champion, a prediction log, a report), built from the snapshot and committed in `artifacts/`, so that a lesson or lab can start at any stage.
+_Avoid_: Fixture, cached output, checkpoint

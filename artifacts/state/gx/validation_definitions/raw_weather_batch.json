@@ -1,0 +1,22 @@
+{
+  "data": {
+    "asset": {
+      "id": "783a49cf-b69a-48c3-bc1f-f52211444378",
+      "name": "weather"
+    },
+    "batch_definition": {
+      "id": "8fe7cd56-cabd-4d8c-9352-1fa7f464dadc",
+      "name": "whole"
+    },
+    "datasource": {
+      "id": "35618529-bf07-4178-bd42-d401cb96e0b2",
+      "name": "pipeline"
+    }
+  },
+  "id": "c165ba0d-0021-4643-bb28-08bc1419d8eb",
+  "name": "raw_weather_batch",
+  "suite": {
+    "id": "f9bf7859-c3c2-4b00-ad2f-5ff0763a5779",
+    "name": "raw_weather_batch"
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "expectations": [
+    {
+      "id": "ee660faf-5175-408a-9598-be31a3bf6db3",
+      "kwargs": {
+        "column_set": [
+          "operator",
+          "target_day",
+          "hour",
+          "time_utc",
+          "demand",
+          "operator_forecast"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_table_columns_to_match_set"
+    },
+    {
+      "id": "aa510b1f-9ce6-45c7-ac20-9c27dac21716",
+      "kwargs": {
+        "column": "operator"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "9320b2c7-99e5-4581-b239-508df1618205",
+      "kwargs": {
+        "column": "target_day"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "945f45f2-57ae-4ff0-a250-cad273095819",
+      "kwargs": {
+        "column": "hour"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "67751859-d803-4471-9a74-231ca95cc509",
+      "kwargs": {
+        "column": "time_utc"
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_not_be_null"
+    },
+    {
+      "id": "d56bffb8-9320-4ba1-a558-07580fee5175",
+      "kwargs": {
+        "column": "operator",
+        "value_set": [
+          "ERCOT",
+          "PJM",
+          "PSCO",
+          "NEVP",
+          "CAISO",
+          "SRP"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_distinct_values_to_equal_set"
+    },
+    {
+      "id": "88ba887a-5777-4101-ac26-d03ffe904ce1",
+      "kwargs": {
+        "column_list": [
+          "operator",
+          "time_utc"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_compound_columns_to_be_unique"
+    },
+    {
+      "id": "64a58945-9071-4cbb-9859-efde79583d3d",
+      "kwargs": {
+        "column_list": [
+          "operator",
+          "target_day",
+          "hour"
+        ]
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_compound_columns_to_be_unique"
+    },
+    {
+      "id": "1b557d51-cf1e-411b-b3b2-3f9c167bc9e5",
+      "kwargs": {
+        "column": "hour",
+        "max_value": 25.0,
+        "min_value": 1.0
+      },
+      "meta": {},
+      "severity": "critical",
+      "type": "expect_column_values_to_be_between"
+    }
+  ],
+  "id": "73b55692-97aa-42ae-b796-d60e4de27e7a",
+  "meta": {
+    "great_expectations_version": "1.25.0"
+  },
+  "name": "raw_demand_batch",
+  "notes": null
+}
