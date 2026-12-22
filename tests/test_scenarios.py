@@ -86,10 +86,45 @@ def test_cold_snap_scores_far_worse_than_the_champion_was_judged_on(cold_snap):
     assert set(cold_snap.reports) == {"performance"} and cold_snap.reports["performance"].exists()
 
 
+@pytest.fixture(scope="module")
+def ci_failure(tmp_path_factory):
+    return scenarios.ci_failure(tmp_path_factory.mktemp("ci-failure"))
+
+
+def test_ci_failure_patch_fails_the_feature_tests_that_guard_the_issue_time(ci_failure):
+    broken = ci_failure
+    # The week's mean demand now reaches past the issue time; the leakage guard catches it.
+    assert broken.failed == [
+        "tests/test_features.py::test_lags_are_demand_48_and_72_hours_and_one_week_before",
+        "tests/test_features.py::test_one_bad_hour_doesnt_blank_the_weeks_mean",
+        "tests/test_features.py::test_nothing_after_48_hours_before_the_target_hour_changes_the_features",
+    ]
+    assert broken.returncode == 1  # what turns CI's test job red
+
+
+@pytest.fixture(scope="module")
+def observed_weather(tmp_path_factory):
+    return scenarios.observed_weather(tmp_path_factory.mktemp("observed-weather"))
+
+
+def test_observed_weather_variant_looks_better_offline_and_is_worse_in_production(observed_weather):
+    mean = observed_weather.gated_means()
+    assert mean[scenarios.OFFLINE] < mean[scenarios.CHAMPION_JUDGED] < mean[scenarios.IN_PRODUCTION]
+
+
+def test_observed_weather_fools_the_promotion_gate(observed_weather):
+    # The gate scores both models on observed weather, where the champion, trained on forecasts, does worse.
+    variant = observed_weather.variant
+    assert observed_weather.champion.promoted and variant.promoted
+    assert variant.decision.passed and variant.champion_before == "1"
+    mean = observed_weather.gated_means()
+    assert mean[scenarios.CHAMPION_FOOLED] > mean[scenarios.CHAMPION_JUDGED]
+
+
 def test_each_scenario_has_a_readme_saying_what_breaks_and_where_to_look():
     index = (scenarios.FOLDER / "README.md").read_text()
     assert list(scenarios.SCENARIOS) == ["invalid-data", "gate-failure", "api-schema-mismatch", "drifted-batch",
-                                         "cold-snap"]
+                                         "cold-snap", "ci-failure", "observed-weather"]
     for name in scenarios.SCENARIOS:
         readme = (scenarios.FOLDER / name / "README.md").read_text()
         assert "## What breaks" in readme and "## Where to look" in readme
@@ -107,3 +142,18 @@ def test_the_command_runs_a_scenario_in_a_fresh_folder_of_its_own(tmp_path, monk
     assert "422" in out and "extra_forbidden" in out and str(folder) in out
     assert not (folder / "left over").exists() and (folder / "mlflow.db").exists()
     assert not (tmp_path / "mlflow.db").exists()  # the system's own registry is left alone
+
+
+@pytest.mark.parametrize("name, fixture, shows", [
+    ("drifted-batch", "drifted", ["cloud_cover", "columns drifted", "drift report"]),
+    ("cold-snap", "cold_snap", ["2025-01-20", "when judged", "performance report"]),
+    ("ci-failure", "ci_failure", ["3 failed", "git am"]),
+    ("observed-weather", "observed_weather", ["variant, weather forecasts", "Gate: passed", "mlflow ui"]),
+])
+def test_the_command_prints_what_broke(name, fixture, shows, request, tmp_path, monkeypatch, capsys):
+    ran = request.getfixturevalue(fixture)  # the scenario already run, so the command only prints it
+    monkeypatch.setattr(scenarios, name.replace("-", "_"), lambda state: ran)
+    monkeypatch.setenv("GRID_FORECAST_STATE", str(tmp_path))
+    scenarios.main([name])
+    out = capsys.readouterr().out
+    assert all(s in out for s in shows)

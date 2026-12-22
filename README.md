@@ -193,7 +193,7 @@ Without `--await-approval`, the pipeline promotes as at level 1, so a fresh copy
 
 ### Failure scenarios
 
-Five ways to break the system on purpose, for the labs of stages 2 to 5: an invalid-data batch that raw validation stops, a candidate that wins overall but fails the promotion gate, an API request shaped like the model's features, a drifted batch, and a cold snap that degrades the champion's forecasts. Each is one command, runs in a state folder of its own, and has a README saying what breaks and where to look ([`scenarios/`](scenarios/README.md)):
+Seven ways to break the system on purpose, for the labs of stages 2 to 6 and 8: an invalid-data batch that raw validation stops, a candidate that wins overall but fails the promotion gate, an API request shaped like the model's features, a drifted batch, a cold snap that degrades the champion's forecasts, a change that turns CI red, and a variant trained on observed weather that looks better offline and is worse in production. Each is one command, runs in a state folder of its own, and has a README saying what breaks and where to look ([`scenarios/`](scenarios/README.md)):
 
 ```bash
 uv run python -m grid_forecast.scenarios cold-snap
@@ -243,7 +243,7 @@ Two sources, both fetched with no account and no key. `data/snapshot/` holds a f
 |---|---|---|
 | `eia930_demand.parquet` | EIA-930 rows for the six operators, with EIA's own column names and values: demand and the operator forecast, hourly | Data Date 2023-12-01 to 2026-11-30 |
 | `weather_forecast.parquet` | Hourly weather forecasts made 48 hours before each hour, at each weather point. The model uses these | 2024-02-01 to 2026-12-01, UTC |
-| `weather_observed.parquet` | Hourly observed weather at the same points. The model never uses it; stage 8's flawed variant and the weather-point check below do | 2024-02-01 to 2026-12-01, UTC |
+| `weather_observed.parquet` | Hourly observed weather at the same points. The model never uses it; stage 8's flawed variant ([`scenarios/observed-weather/`](scenarios/observed-weather/README.md)) and the weather-point check below do | 2024-02-01 to 2026-12-01, UTC |
 
 The demand rows are **raw**. Missing hours, repeated local times when daylight saving time ends, and zero or negative demand are left in, because validation is supposed to find them. Weather starts later than demand because Open-Meteo's archive of 48-hour-old forecasts is patchy before February 2024 ([ADR 0001](docs/adr/0001-weather-from-previous-runs-archive.md)). The earlier demand months give lagged features from the first training day. Weather runs through 2026-12-01 UTC so that it covers the last local hours of 2026-11-30. Temperatures are in °F, humidity and cloud cover in %.
 

@@ -37,3 +37,10 @@ def test_a_moved_state_folder_still_serves_its_champion(tmp_path):
     assert champion_version == "1"
     rows = np.zeros((1, booster.num_feature()))
     np.testing.assert_allclose(booster.predict(rows), model.load(model.MODEL_FILE).predict(rows))
+
+
+def test_any_version_loads_champion_or_not(tmp_path):
+    client, version = register_level0(tmp_path / "state")
+    booster = registry.load_version(client, version)
+    assert registry.champion(client) is None
+    assert booster.feature_name() == model.load(model.MODEL_FILE).feature_name()
