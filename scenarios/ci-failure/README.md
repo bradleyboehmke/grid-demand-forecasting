@@ -35,11 +35,11 @@ Three tests in [`tests/test_features.py`](../../tests/test_features.py) fail, an
 | `test_lags_are_demand_48_and_72_hours_and_one_week_before` | Which hours the week's mean covers. |
 | `test_one_bad_hour_doesnt_blank_the_weeks_mean` | Which hours the week's mean covers, with one bad hour in it. |
 
-Every other test passes. Merged without CI, the change would have trained and been scored as usual.
+One more fails in [`tests/test_artifacts.py`](../../tests/test_artifacts.py): `test_stage_3_feature_table_is_what_the_features_build_today`. It guards a different rule: the committed [feature table](../../artifacts/README.md) must match what the code builds, so it fails on any change to the features, honest or not. Every other test passes. Merged without CI, the change would have trained and been scored as usual.
 
 ## Where to look
 
-- **The pull request's checks**: Actions › CI › the `test` job. The log ends with the three `FAILED` lines.
+- **The pull request's checks**: Actions › CI › the `test` job. The log ends with four `FAILED` lines: the three above and the feature table's.
 - **The command's output**: the same three failures, one line each, and the patched copy in `scenarios/ci-failure/state/repository/`.
 - **The rule**, in the docstring of [`features.py`](../../src/grid_forecast/features.py): demand enters only from 48 hours or more before each target hour.
 
