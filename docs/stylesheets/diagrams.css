@@ -1,0 +1,55 @@
+/* The zoomable diagrams drawn by javascripts/diagrams.js. */
+.diagram {
+  margin: 1em 0;
+  border: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0.2rem;
+  background: var(--md-default-bg-color);
+}
+
+.diagram__toolbar {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+  padding: 0.3rem 0.4rem;
+  border-bottom: 1px solid var(--md-default-fg-color--lightest);
+}
+
+.diagram__hint {
+  margin-right: auto;
+  align-self: center;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.65rem;
+}
+
+.diagram__button {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-radius: 0.2rem;
+  color: var(--md-default-fg-color--light);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.diagram__button:hover,
+.diagram__button:focus-visible {
+  color: var(--md-accent-fg-color);
+  border-color: var(--md-accent-fg-color);
+}
+
+.diagram__canvas {
+  cursor: grab;
+}
+
+.diagram__canvas:active {
+  cursor: grabbing;
+}
+
+.diagram:fullscreen {
+  display: flex;
+  flex-direction: column;
+}
+
+.diagram:fullscreen .diagram__canvas {
+  flex: 1;
+  min-height: 0;
+}

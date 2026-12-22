@@ -1,24 +1,53 @@
 # Get started
 
-**Colab:** open a notebook from its badge in [`notebooks/`](../notebooks/README.md) and run it top to bottom. Its first cell clones the repository and installs `requirements-colab.txt`.
+You can run this system in Colab, in a GitHub Codespace, or on your own machine. Which one to open depends on what you're running: Colab runs the notebooks, and a Codespace or your own machine runs everything.
 
-**Codespaces or a local devcontainer:** open the repository in a Codespace. The devcontainer installs everything from `uv.lock` and forwards ports 5000 (MLflow), 8000 (FastAPI) and 8501 (Streamlit). To serve all three on the snapshot, starting from the [precomputed artifacts](../artifacts/README.md) if the state folder is empty:
+| You want to | Open |
+|---|---|
+| Run notebooks 1 to 6: levels 0 and 1, from ingesting the data to the daily batch job | Colab |
+| Start the API, the monitoring app or the MLflow UI, or run the tests | A Codespace |
+| Build and run the API's container | Your own machine, with Docker |
+| Change the code and keep your changes | A Codespace, or your own machine |
+
+## Colab
+
+Colab is the quickest start: it needs only a Google account, and nothing is installed on your computer. Open a notebook from its badge in [`notebooks/`](../notebooks/README.md) and run it top to bottom. Its first cell clones the repository and installs `requirements-colab.txt`.
+
+The notebooks don't start the API, the app or the MLflow UI. Those are servers you open in their own browser tab, which a Codespace forwards for you and Colab doesn't. Colab also forgets everything when its runtime stops, including a trained model and the prediction log. Each notebook loads the data again, so you can open any of them on its own.
+
+## Codespaces
+
+A Codespace is a Linux machine in the cloud with VS Code in your browser, built from the repository's devcontainer (`.devcontainer/devcontainer.json`, the file that says what to install). Open one from the repository's "Code" button, on the "Codespaces" tab. It installs everything from `uv.lock` and forwards ports 5000 (MLflow), 8000 (FastAPI) and 8501 (Streamlit), so each server opens in a tab of your browser. The notebooks run there too, in VS Code.
+
+This command serves all three on the snapshot. If the state folder is empty, it starts from the [precomputed artifacts](../artifacts/README.md):
 
 ```bash
 bash scripts/serve_all.sh
 ```
 
-**Start any stage cold:** `uv run python -m grid_forecast.artifacts restore` copies the precomputed artifacts into the state folder, as if the training pipeline and four weeks of the daily batch job had run. [`artifacts/README.md`](../artifacts/README.md) says which stage uses which.
+Codespaces is free up to a monthly limit. A personal GitHub account gets 120 core hours a month, and a verified student gets 180. The smallest machine has 2 cores, so 120 core hours is about 60 hours of use. Stop the Codespace when you're done, because an idle one still counts until it times out. These limits are from [GitHub's billing docs](https://docs.github.com/en/billing/concepts/product-billing/github-codespaces) and the [GitHub Education docs](https://docs.github.com/en/education/about-github-education/github-education-for-students/about-github-education-for-students), read 2026-12-22.
 
-**Locally with [uv](https://docs.astral.sh/uv/):**
+The Codespace doesn't have Docker, so build the container on your own machine.
+
+## Your own machine
+
+Install [uv](https://docs.astral.sh/uv/), clone the repository, and install everything from the lock:
 
 ```bash
 uv sync
 ```
 
+Then check that it works by running the tests:
+
 ```bash
 uv run pytest
 ```
+
+Every command in these docs then runs as written. Building the container needs [Docker](https://docs.docker.com/get-started/get-docker/) as well.
+
+## Start any stage cold
+
+A lesson or lab can start partway through the system, without running the stages before it. `uv run python -m grid_forecast.artifacts restore` copies the precomputed artifacts into the state folder, as if the training pipeline and four weeks of the daily batch job had run. [`artifacts/README.md`](../artifacts/README.md) says which stage uses which.
 
 ## For maintainers
 
@@ -51,7 +80,16 @@ A page links to a config file, a module or a folder's README with a relative lin
 
 ### What the docs tests check
 
-`tests/test_docs.py` checks that every architecture stage has a diagram, that the model card's scores and settings match the committed champion and `config/model.yaml`, that every relative link in the README and `docs/` resolves, that the README keeps the headings lessons link to, and that the build hook rewrites links as above. CI's `docs` job builds the site with `--strict`, which fails on a broken link or anchor within the site and on a page missing from the navigation.
+`tests/test_docs.py` checks that:
+
+- every architecture stage has a diagram
+- the model card's scores and settings match the committed champion and `config/model.yaml`
+- the design document gives each of its main decisions a section that says why
+- every relative link in the README and `docs/` resolves
+- the README keeps the headings that lessons and this site link to
+- the build hook rewrites links as above
+
+CI's `docs` job builds the site with `--strict`, which fails on a broken link or anchor within the site and on a page missing from the navigation.
 
 ### After rebuilding the precomputed artifacts
 

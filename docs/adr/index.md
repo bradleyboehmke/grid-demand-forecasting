@@ -1,6 +1,6 @@
 # Decisions
 
-Records of single, narrower decisions: one each, with the options weighed. The larger decisions that shape the system are in the [design document](../design.md).
+Each record here covers one narrower decision and the options weighed for it. The larger decisions that shape the system are in the [design document](../design.md).
 
 | Record | Decision |
 |---|---|

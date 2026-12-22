@@ -29,6 +29,14 @@ validation:
     anchors: warn
     unrecognized_links: warn
 
+# Diagrams: zoom, drag and full screen.
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.2/dist/svg-pan-zoom.min.js
+  - path: javascripts/diagrams.js
+    type: module
+extra_css:
+  - stylesheets/diagrams.css
+
 markdown_extensions:
   - tables
   - toc:
@@ -37,7 +45,7 @@ markdown_extensions:
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
-          class: mermaid
+          class: diagram  # drawn by javascripts/diagrams.js, which adds zoom; not Material's mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.snippets:
       base_path: [.]
