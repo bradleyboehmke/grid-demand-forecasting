@@ -8,6 +8,7 @@ Each day at the issue time, this system forecasts every target hour of the next 
 
 | Page | What it holds |
 |---|---|
+| [Live system](live.md) | The running system as of its latest daily run: a health check for each part, then its forecasts, errors, drift and retraining. Rebuilt after each daily run and approval |
 | [Get started](get-started.md) | Running the system in Colab, Codespaces or with uv, and what a maintainer needs to know |
 | Levels | The system was built in the order of Google's MLOps maturity levels, which sort ML systems by how much of the work runs without a person. Each level is tagged. [Level 0](levels/level-0.md) is notebooks, and [level 1](levels/level-1.md) is a scheduled pipeline. [Level 2](levels/level-2.md) adds tests, CI, a container, an API and approved promotion |
 | [Data](data.md) | The snapshot, why its rows are raw, the operators and their weather points |

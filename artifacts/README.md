@@ -22,7 +22,7 @@ To only look at them, open the files below where they are, without restoring.
 | 2 Data | `data/validated_demand.parquet`, and the Data Docs in `state/gx/` | Running raw validation |
 | 3 Model development | `data/feature_table.parquet`, and the registry: `state/mlflow.db` and `state/mlartifacts/` | Building and validating features; running the training pipeline |
 | 4 Deployment | The registry's champion, in `state/mlflow.db` and `state/mlartifacts/` | Training and registering a model before the API or its container can serve |
-| 5 Monitoring | `state/predictions/prediction_log.parquet`, `state/reports/drift.html` and `state/reports/performance.html` | Replaying four weeks of the daily batch job |
+| 5 Monitoring | `state/predictions/prediction_log.parquet`, `state/reports/drift.html`, `state/reports/drift_scores.csv` and `state/reports/performance.html` | Replaying four weeks of the daily batch job |
 | 6 Testing | Nothing here. The tests build what they need in temporary folders, and CI's container job registers the level-0 model file | — |
 | 7 Responsible ML | `state/predictions/prediction_log.parquet`: scored days for errors by operator, and the last two target days, not yet scored, for the review queue | Replaying the daily batch job |
 | 8 Whole system | All of them, with the [failure scenarios](../scenarios/README.md) | Running every stage before the teardown |
@@ -38,6 +38,7 @@ To only look at them, open the files below where they are, without restoring.
 | `state/gx/` | Great Expectations' suites and results, and its Data Docs: open `state/gx/uncommitted/data_docs/local_site/index.html` | The training pipeline's two validation steps |
 | `state/predictions/prediction_log.parquet` | The daily batch job's forecasts for target days 2026-11-03 to 2026-11-30, issued 2026-11-02 to 2026-11-29: 4,032 target hours, scored through 2026-11-28 | The daily batch job, replayed |
 | `state/reports/drift.html` | Evidently's drift report on the last day: the model's inputs over the last two weeks against the holdout | The daily batch job on its last day |
+| `state/reports/drift_scores.csv` | The drift report's score for each input, its threshold and whether it drifted | The daily batch job on its last day |
 | `state/reports/performance.html` | Evidently's performance report on the last day: MAPE over the last two weeks for the model, served, naive and operator forecasts | The daily batch job on its last day |
 
 The champion is the training pipeline's own model, not the level-0 file in `models/` that notebook 3 saves. On the holdout, 2026-10-20 to 2026-11-30, its MAPE is 3.39% for ERCOT, 3.29% for PJM, 5.66% for PSCO, 3.49% for NEVP and 3.65% for CAISO. SRP's is 13.44%, scored only on the hours raw validation kept.

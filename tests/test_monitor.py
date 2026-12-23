@@ -3,6 +3,7 @@
 from datetime import date
 
 import mlflow
+import pandas as pd
 import pytest
 
 from grid_forecast import batch, data, model, monitor, registry
@@ -48,6 +49,16 @@ def test_the_last_run_writes_drift_and_performance_reports_as_html(run):
     for path in last.reports.values():
         assert path.read_text().lstrip().lower().startswith("<html") or "<html" in path.read_text()[:500].lower()
     assert all(r.reports == {} for r in results[:-1])
+
+
+def test_the_last_run_writes_the_drift_reports_scores_beside_it(run):
+    state, _, log = run
+    written = pd.read_csv(state / "reports" / "drift_scores.csv")
+    assert list(written.columns) == ["input", "score", "threshold", "drifted"]
+    assert written["input"].tolist() == monitor.DRIFT_COLUMNS
+    # The same inputs drifted as the report says (test_drift_scores_each_input_against_its_threshold).
+    assert written.loc[written["drifted"], "input"].tolist() == ["temperature_2m", "relative_humidity_2m",
+                                                                 "day_max_temperature", "day_min_temperature"]
 
 
 def test_the_reports_display_in_a_notebook(run):

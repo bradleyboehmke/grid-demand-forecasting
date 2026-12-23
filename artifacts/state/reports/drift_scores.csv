@@ -1,0 +1,10 @@
+input,score,threshold,drifted
+demand_48h_before,0.030807440121347965,0.1,False
+demand_72h_before,0.03269650256249194,0.1,False
+demand_same_hour_last_week,0.031733938953372155,0.1,False
+mean_demand_week_to_48h_before,0.030758385102173075,0.1,False
+temperature_2m,0.5869732624795188,0.1,True
+relative_humidity_2m,0.11397754769952335,0.1,True
+cloud_cover,0.04950853268927305,0.1,False
+day_max_temperature,0.687084799908881,0.1,True
+day_min_temperature,0.597532781009515,0.1,True

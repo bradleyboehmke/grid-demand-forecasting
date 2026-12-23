@@ -26,6 +26,7 @@ FORECASTS = {"model forecast": "model_forecast", "served forecast": "served_fore
 BY_COLUMN = {v: k for k, v in FORECASTS.items()}  # prediction-log column -> forecast name
 CALENDAR = ["operator", "hour", "day_of_week", "day_of_year", "holiday"]
 DRIFT_COLUMNS = [f for f in features.FEATURES if f not in CALENDAR]  # weather and lagged demand
+DRIFT_SCORES_FILE = "drift_scores.csv"  # beside drift.html: drift_scores of the same report
 
 
 def settings(path: Path = SETTINGS_FILE) -> dict:
@@ -125,7 +126,11 @@ def drift_scores(report: Snapshot) -> pd.DataFrame:
 
 def write_reports(log: pd.DataFrame, demand: pd.DataFrame, weather: pd.DataFrame, today: date,
                   folder: Path, window_days: int | None = None) -> dict[str, Path]:
-    """Write drift.html, and performance.html once any forecast in the window has been scored."""
+    """Write drift.html, and performance.html once any forecast in the window has been scored.
+
+    Beside drift.html it writes drift_scores.csv: each input's drift score, threshold and whether
+    it drifted (drift_scores), so a reader needn't open the report to know. The returned paths are
+    the HTML reports'."""
     window_days = window_days or settings()["window_days"]
     folder.mkdir(parents=True, exist_ok=True)
     reports = {"drift": drift_report(log, demand, weather, today, window_days)}
@@ -135,4 +140,5 @@ def write_reports(log: pd.DataFrame, demand: pd.DataFrame, weather: pd.DataFrame
     for name, report in reports.items():
         paths[name] = folder / f"{name}.html"
         report.save_html(str(paths[name]))
+    drift_scores(reports["drift"]).to_csv(folder / DRIFT_SCORES_FILE, index_label="input")
     return paths
