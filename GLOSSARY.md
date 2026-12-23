@@ -96,6 +96,12 @@ _Avoid_: Dataset, sample, extract
 The record of every forecast the system made: for each operator and target hour, the model forecast, the served forecast, the champion version that made it and the day it was issued, and, once scored, the actuals and the operator forecast. Each target day is forecast once and each hour scored once.
 _Avoid_: Predictions table, forecast history
 
+### Monitoring
+
+**Health check**:
+One verdict on one part of the running system, as of its latest daily run: healthy, needs a look, or broken. Needs a look means a person should read the details; broken means a part stopped doing its job. Nothing notifies anyone; a person reads the verdicts.
+_Avoid_: Status, alert, monitor (alone)
+
 ### Human review
 
 **Review queue**:
