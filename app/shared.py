@@ -1,4 +1,4 @@
-"""What both pages read: the state folder, the prediction log and the data."""
+"""What the pages read: the state folder, the prediction log and the data."""
 
 from pathlib import Path
 

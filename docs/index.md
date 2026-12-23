@@ -24,7 +24,7 @@ The notebooks, the failure scenarios and the precomputed artifacts each have a R
 | Path | Holds |
 |---|---|
 | `src/grid_forecast/` | The pipeline code |
-| `app/` | The Streamlit app: monitoring and the review queue |
+| `app/` | The Streamlit app: monitoring, the review queue and approvals |
 | `notebooks/` | Notebooks, the Colab entry point |
 | `scenarios/` | Failure scenarios for labs: what each breaks and where to look |
 | `artifacts/` | Precomputed artifacts, so any stage starts cold: validated data, a registered champion, a prediction log, reports and Data Docs |

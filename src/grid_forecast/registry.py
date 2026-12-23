@@ -63,18 +63,27 @@ def _local_path(uri: str) -> Path:
     return Path(unquote(urlparse(uri).path))
 
 
-def _artifacts_under_current_state(client: MlflowClient, source: str) -> str:
-    """The model's folder under the state folder the client is connected to now.
-
-    source is the version's `models:/<model id>`. Its files sit at the same place under
-    mlartifacts/ wherever the state folder is, but MLflow keeps the absolute path from
-    where it was written.
-    """
-    logged = client.get_logged_model(source.removeprefix("models:/"))
-    written_root = _local_path(client.get_experiment(logged.experiment_id).artifact_location)
-    inside = _local_path(logged.artifact_location).relative_to(written_root)
+def _under_current_state(client: MlflowClient, experiment_id: str, written: str) -> Path:
+    """Where a folder MLflow wrote (written, its absolute URI) is under the state folder the
+    client is connected to now. Its files sit at the same place under mlartifacts/ wherever
+    the state folder is, but MLflow keeps the absolute path from where it was written."""
+    written_root = _local_path(client.get_experiment(experiment_id).artifact_location)
+    inside = _local_path(written).relative_to(written_root)
     state = Path(client.tracking_uri.removeprefix("sqlite:///")).parent  # as connect() set it
-    return str(state / "mlartifacts" / inside)
+    return state / "mlartifacts" / inside
+
+
+def _artifacts_under_current_state(client: MlflowClient, source: str) -> str:
+    """The model's folder; source is the version's `models:/<model id>`."""
+    logged = client.get_logged_model(source.removeprefix("models:/"))
+    return str(_under_current_state(client, logged.experiment_id, logged.artifact_location))
+
+
+def run_text(client: MlflowClient, run_id: str, path: str) -> str | None:
+    """A text file the run logged (mlflow.log_text), such as evaluation/holdout_mape.csv, or None if it didn't."""
+    run = client.get_run(run_id)
+    found = _under_current_state(client, run.info.experiment_id, run.info.artifact_uri) / path
+    return found.read_text() if found.exists() else None
 
 
 def require_champion(state_dir: Path) -> tuple[lgb.Booster, str]:

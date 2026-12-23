@@ -1,4 +1,4 @@
-"""Level 2's Streamlit app: the monitoring page and the review queue, driven as a person would."""
+"""Level 2's Streamlit app: the monitoring page, the review queue and approvals, driven as a person would."""
 
 from datetime import date
 from pathlib import Path
@@ -7,7 +7,7 @@ import mlflow
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from grid_forecast import batch, data, model, registry, review
+from grid_forecast import batch, data, model, promote, registry, review
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
 
@@ -95,3 +95,84 @@ def test_the_monitoring_page_works_with_one_scored_day(replayed, tmp_path, monke
     monkeypatch.setenv("GRID_FORECAST_STATE", str(tmp_path))
     at = _run()
     assert at.dataframe[0].value["days"].max() == 1
+
+
+@pytest.fixture
+def approvals(registry_copy, monkeypatch):
+    """The approvals page on a copy of a registry after scheduled retraining (conftest.retrained),
+    approving locally: no GitHub token."""
+    monkeypatch.setenv("GRID_FORECAST_STATE", str(registry_copy))
+    monkeypatch.delenv(promote.TOKEN_ENV, raising=False)
+    return registry_copy
+
+
+def _texts(at: AppTest) -> str:
+    return "\n".join(e.value for kind in ("markdown", "caption", "warning", "info", "success", "error")
+                     for e in getattr(at, kind))
+
+
+def test_the_approvals_page_shows_candidates_awaiting_approval_beside_the_champion(approvals):
+    at = _run("approvals.py")
+    assert "Version 1" in _texts(at)  # the champion
+    assert at.selectbox(key="version").options[:2] == ["Version 4, awaiting approval", "Version 3, awaiting approval"]
+    table = at.dataframe[0].value
+    assert {"candidate", "champion", "naive forecast", "operator forecast", "limit", "within limit"} <= set(table.columns)
+    assert "beats the champion" in _texts(at)
+    # The one warning: with no token, an approval here is local. Both were gated against today's champion.
+    assert len(at.warning) == 1 and "local" in at.warning[0].value
+
+
+def test_candidates_that_failed_the_gate_are_shown_but_cant_be_approved(approvals):
+    at = _run("approvals.py")
+    assert any("Failed the gate" in e.label for e in at.expander)
+    assert "doesn't beat the champion" in _texts(at)
+    assert not any(o.startswith("Version 2") for o in at.selectbox(key="version").options)
+
+
+def test_approve_on_the_page_moves_champion_and_adds_a_row_to_approvals_csv(approvals):
+    at = _run("approvals.py")
+    at.selectbox(key="version").set_value("3")
+    at.text_input(key="approver").input("Brad")
+    at.button(key="approve").click().run()
+    assert not at.exception, at.exception
+    assert registry.champion_version(registry.connect(approvals)) == "3"
+    assert promote.read_approvals(approvals)[["version", "replaced", "approver"]].values.tolist() == [["3", "1", "Brad"]]
+    assert "Version 3 is now champion" in at.success[0].value
+    assert at.selectbox(key="version").options == ["Version 4, awaiting approval", "Version 1, earlier champion"]
+
+
+def test_the_page_says_when_a_candidate_was_gated_against_another_champion(approvals):
+    promote.approve(approvals, "3", approver="someone")
+    at = _run("approvals.py")
+    at.selectbox(key="version").set_value("4").run()
+    assert "gated against version 1, not the current champion, version 3" in at.warning[-1].value
+    at.selectbox(key="version").set_value("1").run()
+    assert "rolls back from version 3" in at.warning[-1].value
+    assert at.dataframe[-1].value["version"].tolist() == ["3"]  # the approval history
+
+
+def test_with_a_token_approve_dispatches_the_promote_workflow(approvals, monkeypatch):
+    sent = []
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return {"html_url": "https://github.com/o/r/actions/runs/9"}
+
+    monkeypatch.setattr(promote.requests, "post", lambda url, **kw: sent.append(kw["json"]) or Response())
+    monkeypatch.setenv(promote.TOKEN_ENV, "t0ken")
+    at = _run("approvals.py")
+    assert "GitHub" in at.info[0].value and not at.warning
+    at.selectbox(key="version").set_value("3")
+    at.button(key="approve").click().run()
+    assert not at.exception, at.exception
+    assert sent == [{"ref": "main", "inputs": {"version": "3"}}]
+    assert registry.champion_version(registry.connect(approvals)) == "1"  # until live is pulled
+    assert "https://github.com/o/r/actions/runs/9" in at.success[0].value
+
+
+def test_the_approvals_page_says_how_to_make_a_registry(tmp_path, monkeypatch):
+    monkeypatch.setenv("GRID_FORECAST_STATE", str(tmp_path))
+    at = _run("approvals.py")
+    assert "grid_forecast.pipeline" in at.info[0].value

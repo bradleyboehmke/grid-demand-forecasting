@@ -26,7 +26,7 @@ dependencies = [
     "pyarrow==23.0.1",           # = Colab
     "pydantic==2.14.4",          # = Colab
     "pyyaml==6.0.5",            # config files
-    "requests==2.34.2",          # fetching EIA-930 and Open-Meteo
+    "requests==2.34.2",          # fetching EIA-930 and Open-Meteo; dispatching promote.yml
 ]
 
 [dependency-groups]
