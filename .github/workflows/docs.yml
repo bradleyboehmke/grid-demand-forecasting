@@ -1,12 +1,19 @@
 name: Docs site
 
-# Builds the documentation site from docs/ and publishes it to GitHub Pages on every push to main.
+# Builds the documentation site from docs/ and publishes it to GitHub Pages: on every push to main,
+# by hand, and after each successful daily run and approval. Before building, it writes the Live
+# system page (grid_forecast.live_page) from the `live` branch, or, if there's no `live` branch,
+# a page saying how to start one. The page and its copies of the reports are never committed.
 # Only this repository publishes: a copy made from the template skips the job until you change the
-# `if:` line to your copy's name and choose "GitHub Actions" as its Pages source (README, "Your own copy").
+# repository name in the `if:` line to your copy's and choose "GitHub Actions" as its Pages source
+# (README, "Your own copy").
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_run:
+    workflows: ["Daily forecast", "Promote a candidate"]
+    types: [completed]
 
 permissions:
   contents: read
@@ -19,7 +26,11 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.repository == 'bradleyboehmke/grid-demand-forecasting'
+    # A failed or stopped daily run never rebuilds the page: its daily-run check, judged again
+    # when the page loads (docs/javascripts/live.js), shows that.
+    if: >-
+      github.repository == 'bradleyboehmke/grid-demand-forecasting' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -30,10 +41,27 @@ jobs:
         with:
           version: "0.11.32"
           python-version: "3.13"
-      - name: Install the site's tool from the lock
-        run: uv sync --frozen --only-group docs
+      - name: Install the project and the site's tool from the lock
+        run: uv sync --frozen --group docs
+      - name: Check out the live branch, if there is one
+        run: |
+          if git ls-remote --exit-code --heads origin live > /dev/null; then
+            git fetch --depth 1 origin live
+            git worktree add --detach live FETCH_HEAD
+            echo "LIVE_STATE=$PWD/live" >> "$GITHUB_ENV"
+          else
+            echo "No live branch: the Live system page will say how to start one."
+          fi
+      - name: Write the Live system page
+        env:
+          # The daily run that triggered this build, so the page links to it; after an approval or a
+          # push, the page links to the daily workflow's runs instead.
+          RUN_URL: ${{ github.event.workflow_run.name == 'Daily forecast' && github.event.workflow_run.html_url || '' }}
+        run: |
+          uv run --frozen python -m grid_forecast.live_page --docs docs \
+            ${LIVE_STATE:+--state "$LIVE_STATE"} ${RUN_URL:+--run-url "$RUN_URL"}
       - name: Build the site
-        run: uv run --frozen --only-group docs mkdocs build --strict
+        run: uv run --frozen mkdocs build --strict
         env:
           NO_MKDOCS_2_WARNING: "1"
       - uses: actions/upload-pages-artifact@v5

@@ -70,9 +70,12 @@ The `docs` dependency group holds this site's tool, Material for MkDocs, pinned 
 
 ### The documentation site
 
-The site is built from `docs/` by [`mkdocs.yml`](../mkdocs.yml), and [`.github/workflows/docs.yml`](../.github/workflows/docs.yml) publishes it to GitHub Pages on every push to `main`. To preview it while you edit:
+The site is built from `docs/` by [`mkdocs.yml`](../mkdocs.yml), and [`.github/workflows/docs.yml`](../.github/workflows/docs.yml) publishes it to GitHub Pages on every push to `main`, by hand, and after each successful daily run and approval. Before building, the workflow writes the Live system page, `docs/live.md`, from a checkout of the `live` branch with [`live_page.py`](../src/grid_forecast/live_page.py), and copies the two Evidently reports into `docs/live/`. Neither is committed. The page's health checks come from [`health.py`](../src/grid_forecast/health.py). Its daily-run check is judged again when the page loads, by [`docs/javascripts/live.js`](javascripts/live.js), because a daily run that fails never rebuilds the page.
+
+The navigation lists the Live system page, so write it before you preview the site. Without `--state` it writes the page a copy with no `live` branch shows; pass a checkout of `live` (or any state folder, such as `artifacts/state`) to see the real one:
 
 ```bash
+uv run python -m grid_forecast.live_page          # or: --state path/to/live
 uv run --group docs mkdocs serve
 ```
 
@@ -89,7 +92,7 @@ A page links to a config file, a module or a folder's README with a relative lin
 - the README keeps the headings that lessons and this site link to
 - the build hook rewrites links as above
 
-CI's `docs` job builds the site with `--strict`, which fails on a broken link or anchor within the site and on a page missing from the navigation.
+CI's `docs` job writes the Live system page without `live`, then builds the site with `--strict`, which fails on a broken link or anchor within the site and on a page missing from the navigation.
 
 ### After rebuilding the precomputed artifacts
 

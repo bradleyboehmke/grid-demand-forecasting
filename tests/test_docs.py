@@ -73,12 +73,16 @@ def test_design_document_records_each_decision():
         assert "**Why.**" in found[decision], f"{decision} doesn't say why"
 
 
+GENERATED = {DOCS / "live.md"}  # written before each build by grid_forecast.live_page, never committed
+
+
 def test_every_relative_link_in_the_readme_and_docs_resolves():
     broken = []
     for doc in [ROOT / "README.md", *DOCS.rglob("*.md")]:
         for target in re.findall(r"\]\(([^)\s]+)\)", doc.read_text()):
             path = target.split("#")[0]
-            if path and not re.match(r"[a-z]+:", path) and not (doc.parent / path).exists():
+            resolved = (doc.parent / path).resolve()
+            if path and not re.match(r"[a-z]+:", path) and not resolved.exists() and resolved not in GENERATED:
                 broken.append(f"{doc.relative_to(ROOT)}: {target}")
     assert not broken, "\n".join(broken)
 

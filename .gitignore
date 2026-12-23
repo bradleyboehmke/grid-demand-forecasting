@@ -23,5 +23,7 @@ scenarios/*/state/
 !/artifacts/state/predictions/
 !/artifacts/state/reports/
 
-# The documentation site, built by mkdocs
+# The documentation site, built by mkdocs, and its Live system page, written by grid_forecast.live_page
 site/
+/docs/live.md
+/docs/live/

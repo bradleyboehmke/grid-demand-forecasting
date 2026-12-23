@@ -11,11 +11,14 @@ name: Daily forecast
 #   data/live/                           what the refresh fetched since the snapshot
 #   predictions/prediction_log.parquet   every forecast, and its actuals once scored
 #   reports/drift.html, performance.html the latest Evidently reports
+#   reports/drift_scores.csv             the drift report's score for each input (the Live system page reads it)
 #   mlflow.db, mlartifacts/              runs, the registry and every candidate model
 #   approvals.csv                        every approved promotion (written by promote.yml)
 #
 # `main` never changes here: its snapshot stays fixed, so lessons and labs reproduce.
 # The daily commits also keep GitHub from turning the schedule off after 60 quiet days.
+# Each successful run triggers the docs workflow (docs.yml), which rebuilds the site's Live
+# system page from `live`.
 #
 # Only the original repository runs it. In a copy made from the template, change the
 # repository name in the `if:` line below to your own to opt in.

@@ -66,7 +66,8 @@ jobs:
 
   docs:
     # Builds the documentation site strictly: a broken link or anchor, or a page missing from the
-    # navigation, fails it. Only this job installs the docs group. Publishing is docs.yml's job.
+    # navigation, fails it. Only this job and docs.yml install the docs group. Publishing is docs.yml's
+    # job. The Live system page is written as a copy with no `live` branch would have it.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,9 +75,11 @@ jobs:
         with:
           version: "0.11.32"
           python-version: "3.13"
-      - name: Install the site's tool from the lock
-        run: uv sync --frozen --only-group docs
+      - name: Install the project and the site's tool from the lock
+        run: uv sync --frozen --group docs
+      - name: Write the Live system page, without live
+        run: uv run --frozen python -m grid_forecast.live_page --docs docs
       - name: Build the site
-        run: uv run --frozen --only-group docs mkdocs build --strict
+        run: uv run --frozen mkdocs build --strict
         env:
           NO_MKDOCS_2_WARNING: "1"

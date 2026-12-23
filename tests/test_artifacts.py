@@ -47,7 +47,7 @@ def test_build_writes_a_state_folder_and_the_validated_data(built):
     assert (state / "mlflow.db").exists() and (state / "mlartifacts").is_dir()
     assert (state / "gx" / "uncommitted" / "data_docs" / "local_site" / "index.html").exists()
     assert (state / "predictions" / "prediction_log.parquet").exists()
-    assert {p.name for p in (state / "reports").iterdir()} == {"drift.html", "performance.html"}
+    assert {p.name for p in (state / "reports").iterdir()} == {"drift.html", "drift_scores.csv", "performance.html"}
     assert (built / artifacts.VALIDATED_DEMAND).exists() and (built / artifacts.FEATURE_TABLE).exists()
 
 
@@ -109,7 +109,7 @@ def test_stage_5_the_prediction_log_is_scored_and_the_reports_are_written(restor
     assert log.loc[log["target_day"] < last, "actual"].notna().any()  # scored
     performance = monitor.performance(log, last, monitor.settings()["window_days"])
     assert len(performance) == 6
-    assert {p.name for p in (restored / "reports").iterdir()} == {"drift.html", "performance.html"}
+    assert {p.name for p in (restored / "reports").iterdir()} == {"drift.html", "drift_scores.csv", "performance.html"}
 
 
 def test_stage_7_the_review_queue_has_days_waiting(restored):
@@ -141,7 +141,7 @@ def test_the_index_says_which_stage_uses_which_artifact():
     for stage in range(1, 9):
         assert f"| {stage} " in index
     for path in ["state/mlflow.db", "state/mlartifacts/", "state/gx/", "state/predictions/prediction_log.parquet",
-                 "state/reports/drift.html", "state/reports/performance.html",
+                 "state/reports/drift.html", "state/reports/drift_scores.csv", "state/reports/performance.html",
                  "data/validated_demand.parquet", "data/feature_table.parquet"]:
         assert path in index, path
     assert "python -m grid_forecast.artifacts restore" in index

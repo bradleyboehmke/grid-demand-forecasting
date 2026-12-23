@@ -6,7 +6,7 @@ This system takes the parts of Google's level 2 that a small team running one mo
 
 ## How level 2 works here
 
-Level 2 is still being built ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)). So far it has a test suite that CI runs, an API that forecasts on request, and a container for the API. It also has an app for monitoring and reviewing forecasts, and retraining whose candidates a person approves.
+Level 2 is still being built ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)). So far it has a test suite that CI runs, an API that forecasts on request, and a container for the API. It also has an app for monitoring and reviewing forecasts, retraining whose candidates a person approves, and a [Live system](../live.md) page on this site with a health check for each part of the running system.
 
 ## Tests and CI
 

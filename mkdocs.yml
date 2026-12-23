@@ -34,6 +34,7 @@ extra_javascript:
   - https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.2/dist/svg-pan-zoom.min.js
   - path: javascripts/diagrams.js
     type: module
+  - javascripts/live.js  # the Live system page's daily-run check, by the reader's clock
 extra_css:
   - stylesheets/diagrams.css
 
@@ -53,6 +54,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Live system: live.md  # written by grid_forecast.live_page before each build; never committed
   - Get started: get-started.md
   - Levels:
       - Level 0: levels/level-0.md
