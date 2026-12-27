@@ -76,6 +76,18 @@ def _same_hour_last_week(usable: pd.Series, targets: pd.DataFrame) -> pd.Series:
     return out
 
 
+def _usable(demand: pd.DataFrame) -> pd.Series:
+    """Demand above zero, indexed by operator and time_utc."""
+    return demand.loc[demand["demand"] > 0].set_index(["operator", "time_utc"])["demand"].sort_index()
+
+
+def naive(targets: pd.DataFrame, demand: pd.DataFrame) -> pd.Series:
+    """The naive forecast for each row of targets, as build reads it, from the demand given.
+
+    Serving logs it from demand as reported, row rules or not: it's a yardstick there."""
+    return _same_hour_last_week(_usable(demand), targets)
+
+
 def _week_means(usable: pd.Series) -> pd.Series:
     """Mean usable demand over the 168 hours ending at each hour, on an unbroken hourly grid,
     so one missing or bad hour leaves a gap in the mean, not a hole where it's read."""
@@ -102,7 +114,7 @@ def build(targets: pd.DataFrame, demand: pd.DataFrame, weather: pd.DataFrame) ->
     holidays = USFederalHolidayCalendar().holidays(day.min(), day.max())
     out["holiday"] = day.isin(holidays).astype(int)
 
-    usable = demand.loc[demand["demand"] > 0].set_index(["operator", "time_utc"])["demand"].sort_index()
+    usable = _usable(demand)
     for k in LAGS:
         out[f"demand_{k}h_before"] = _shifted(usable, out, k)
     out["demand_same_hour_last_week"] = _same_hour_last_week(usable, out)

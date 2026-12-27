@@ -11,10 +11,12 @@ So it answers for any target hour whose weather forecast and demand from 48 hour
 are on hand, and its answer for tomorrow matches the daily job's.
 
 At startup it loads the registry's champion from the state folder (the repository, or
-the folder GRID_FORECAST_STATE names), and the data, and keeps both until it restarts:
-restart it after a promotion or a refresh. Requests are not
-written to the prediction log: the daily job's forecast is the one the system stands
-behind.
+the folder GRID_FORECAST_STATE names), and the data, and keeps both until it restarts.
+It validates the data as the training pipeline and the daily job do: a failed batch rule
+stops it from starting, and demand hours that break a row rule never feed its features.
+The naive forecast it returns is read from demand as reported, as the daily job logs it.
+Restart it after a promotion or a refresh. Requests are not written to the prediction
+log: the daily job's forecast is the one the system stands behind.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from grid_forecast import config, data, model, pipeline, registry
+from grid_forecast import config, data, model, pipeline, registry, validation
 
 OperatorName = Enum("OperatorName", {o.name: o.name for o in config.operators()}, type=str)
 
@@ -70,8 +72,10 @@ def create_app(state: Path | None = None, loaded: tuple[pd.DataFrame, pd.DataFra
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.champion = registry.require_champion(state or pipeline.state_dir())
-        app.state.demand, app.state.weather = loaded or data.load(live=True)
+        folder = state or pipeline.state_dir()
+        app.state.champion = registry.require_champion(folder)
+        app.state.reported, app.state.weather = loaded or data.load(live=True)
+        app.state.demand = validation.raw(app.state.reported, app.state.weather, validation.Validator(folder)).kept
         app.state.days = {}  # target day -> that day's forecast for every operator
         yield
 
@@ -88,7 +92,8 @@ def create_app(state: Path | None = None, loaded: tuple[pd.DataFrame, pd.DataFra
         day = app.state.days.get(request.target_day)
         if day is None:
             try:
-                day = model.forecast(booster, request.target_day, app.state.demand, app.state.weather)
+                day = model.forecast(booster, request.target_day, app.state.demand, app.state.weather,
+                                     reported=app.state.reported)
             except ValueError as e:
                 raise HTTPException(status_code=404, detail=str(e)) from e
             app.state.days[request.target_day] = day

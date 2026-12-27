@@ -5,13 +5,13 @@
       "batch_identifiers": {
         "dataframe": "<DATAFRAME>"
       },
-      "data_asset_name": "weather",
+      "data_asset_name": "demand",
       "data_connector_name": "fluent",
       "datasource_name": "pipeline"
     },
     "batch_markers": {
-      "ge_load_time": "20261222T003149.904596Z",
-      "pandas_data_fingerprint": "1e4cbf3431946d67070d36717c638682"
+      "ge_load_time": "20261227T181059.382596Z",
+      "pandas_data_fingerprint": "7b67a1a19cd5027a87010d2e58e104ea"
     },
     "batch_parameters": {
       "dataframe": "<DATAFRAME>"
@@ -19,14 +19,14 @@
     "batch_spec": {
       "batch_data": "PandasDataFrame"
     },
-    "checkpoint_id": "fd45faa4-daa1-40bb-b0ce-63523ac2e934",
+    "checkpoint_id": "a7faf58e-7a45-4ac1-b59c-5c7482b446ff",
     "great_expectations_version": "1.25.0",
     "run_id": {
       "run_name": null,
-      "run_time": "2026-12-21T19:31:49.900697-05:00"
+      "run_time": "2026-12-27T13:10:59.378964-05:00"
     },
-    "validation_id": "c165ba0d-0021-4643-bb28-08bc1419d8eb",
-    "validation_time": "2026-12-22T00:31:49.900697+00:00"
+    "validation_id": "21c2422d-1400-4ba6-9a60-ac40922e84e0",
+    "validation_time": "2026-12-27T18:10:59.378964+00:00"
   },
   "results": [
     {
@@ -36,15 +36,16 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "cb8a185e-4b98-4254-834d-b7685d426ac5",
+        "id": "8ddcfc2e-2632-47a6-89d5-31f88eb9a2d4",
         "kwargs": {
-          "batch_id": "pipeline-weather",
+          "batch_id": "pipeline-demand",
           "column_set": [
             "operator",
+            "target_day",
+            "hour",
             "time_utc",
-            "temperature_2m",
-            "relative_humidity_2m",
-            "cloud_cover"
+            "demand",
+            "operator_forecast"
           ]
         },
         "meta": {},
@@ -54,10 +55,11 @@
       "meta": {},
       "result": {
         "observed_value": [
-          "cloud_cover",
+          "demand",
+          "hour",
           "operator",
-          "relative_humidity_2m",
-          "temperature_2m",
+          "operator_forecast",
+          "target_day",
           "time_utc"
         ]
       },
@@ -70,9 +72,9 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "85be886f-6f1f-4c31-9856-b73e270311af",
+        "id": "b44fd5f2-1a7b-4dc9-9d4d-c459d5378850",
         "kwargs": {
-          "batch_id": "pipeline-weather",
+          "batch_id": "pipeline-demand",
           "column_list": [
             "operator",
             "time_utc"
@@ -84,7 +86,7 @@
       },
       "meta": {},
       "result": {
-        "element_count": 149040,
+        "element_count": 157824,
         "missing_count": 0,
         "missing_percent": 0.0,
         "partial_unexpected_counts": [],
@@ -104,47 +106,22 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "5dc58818-4d1a-4340-a120-193cc501af6a",
+        "id": "602feffd-0f50-4772-888c-f567fc160db2",
         "kwargs": {
-          "batch_id": "pipeline-weather",
-          "column": "temperature_2m"
+          "batch_id": "pipeline-demand",
+          "column_list": [
+            "operator",
+            "target_day",
+            "hour"
+          ]
         },
         "meta": {},
         "severity": "critical",
-        "type": "expect_column_values_to_not_be_null"
+        "type": "expect_compound_columns_to_be_unique"
       },
       "meta": {},
       "result": {
-        "element_count": 149040,
-        "partial_unexpected_counts": [],
-        "partial_unexpected_index_list": [],
-        "partial_unexpected_list": [],
-        "unexpected_count": 0,
-        "unexpected_percent": 0.0
-      },
-      "success": true
-    },
-    {
-      "exception_info": {
-        "exception_message": null,
-        "exception_traceback": null,
-        "raised_exception": false
-      },
-      "expectation_config": {
-        "id": "3deccc1b-fea3-4892-b8a5-e72d9a4d153a",
-        "kwargs": {
-          "batch_id": "pipeline-weather",
-          "column": "temperature_2m",
-          "max_value": 130.0,
-          "min_value": -40.0
-        },
-        "meta": {},
-        "severity": "critical",
-        "type": "expect_column_values_to_be_between"
-      },
-      "meta": {},
-      "result": {
-        "element_count": 149040,
+        "element_count": 157824,
         "missing_count": 0,
         "missing_percent": 0.0,
         "partial_unexpected_counts": [],
@@ -164,10 +141,10 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "bd28f636-e2b8-40ef-98c5-ba40c7e00ca7",
+        "id": "84ae14d7-56ef-438f-8ad5-69160347ccef",
         "kwargs": {
-          "batch_id": "pipeline-weather",
-          "column": "relative_humidity_2m"
+          "batch_id": "pipeline-demand",
+          "column": "operator"
         },
         "meta": {},
         "severity": "critical",
@@ -175,7 +152,7 @@
       },
       "meta": {},
       "result": {
-        "element_count": 149040,
+        "element_count": 157824,
         "partial_unexpected_counts": [],
         "partial_unexpected_index_list": [],
         "partial_unexpected_list": [],
@@ -191,12 +168,100 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "ef5a251c-555f-4850-b7ab-4a3a23007690",
+        "id": "d385e5e7-cb85-42a8-b17a-a704b10827b7",
         "kwargs": {
-          "batch_id": "pipeline-weather",
-          "column": "relative_humidity_2m",
-          "max_value": 100.0,
-          "min_value": 0.0
+          "batch_id": "pipeline-demand",
+          "column": "operator",
+          "value_set": [
+            "ERCOT",
+            "PJM",
+            "PSCO",
+            "NEVP",
+            "CAISO",
+            "SRP"
+          ]
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_column_distinct_values_to_equal_set"
+      },
+      "meta": {},
+      "result": {
+        "missing_count": 0,
+        "observed_value": null,
+        "partial_missing_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "34d2f25d-fd90-4f8e-8534-aa739ba2f0ad",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column": "target_day"
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_column_values_to_not_be_null"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 157824,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "1af4797a-2a35-425b-a172-7dfc5eed57a1",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column": "hour"
+        },
+        "meta": {},
+        "severity": "critical",
+        "type": "expect_column_values_to_not_be_null"
+      },
+      "meta": {},
+      "result": {
+        "element_count": 157824,
+        "partial_unexpected_counts": [],
+        "partial_unexpected_index_list": [],
+        "partial_unexpected_list": [],
+        "unexpected_count": 0,
+        "unexpected_percent": 0.0
+      },
+      "success": true
+    },
+    {
+      "exception_info": {
+        "exception_message": null,
+        "exception_traceback": null,
+        "raised_exception": false
+      },
+      "expectation_config": {
+        "id": "682dc952-d8ad-4d97-90ae-ba1f384851ca",
+        "kwargs": {
+          "batch_id": "pipeline-demand",
+          "column": "hour",
+          "max_value": 25.0,
+          "min_value": 1.0
         },
         "meta": {},
         "severity": "critical",
@@ -204,7 +269,7 @@
       },
       "meta": {},
       "result": {
-        "element_count": 149040,
+        "element_count": 157824,
         "missing_count": 0,
         "missing_percent": 0.0,
         "partial_unexpected_counts": [],
@@ -224,10 +289,10 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "f3c31886-a3ba-4595-9c71-423cddab06bd",
+        "id": "5332293b-07a3-424e-a9dd-018a44c22be2",
         "kwargs": {
-          "batch_id": "pipeline-weather",
-          "column": "cloud_cover"
+          "batch_id": "pipeline-demand",
+          "column": "time_utc"
         },
         "meta": {},
         "severity": "critical",
@@ -235,108 +300,23 @@
       },
       "meta": {},
       "result": {
-        "element_count": 149040,
+        "element_count": 157824,
         "partial_unexpected_counts": [],
         "partial_unexpected_index_list": [],
         "partial_unexpected_list": [],
         "unexpected_count": 0,
         "unexpected_percent": 0.0
-      },
-      "success": true
-    },
-    {
-      "exception_info": {
-        "exception_message": null,
-        "exception_traceback": null,
-        "raised_exception": false
-      },
-      "expectation_config": {
-        "id": "c90d623f-31ac-4043-8428-adbb3064e69b",
-        "kwargs": {
-          "batch_id": "pipeline-weather",
-          "column": "cloud_cover",
-          "max_value": 100.0,
-          "min_value": 0.0,
-          "mostly": 0.99
-        },
-        "meta": {},
-        "severity": "critical",
-        "type": "expect_column_values_to_be_between"
-      },
-      "meta": {},
-      "result": {
-        "element_count": 149040,
-        "missing_count": 0,
-        "missing_percent": 0.0,
-        "partial_unexpected_counts": [
-          {
-            "count": 13,
-            "value": 101.0
-          },
-          {
-            "count": 7,
-            "value": -1.0
-          }
-        ],
-        "partial_unexpected_index_list": [
-          1332,
-          2844,
-          3384,
-          4416,
-          4542,
-          5382,
-          13722,
-          14496,
-          26160,
-          26172,
-          30486,
-          30804,
-          31500,
-          31590,
-          32142,
-          33732,
-          35778,
-          36000,
-          36102,
-          36474
-        ],
-        "partial_unexpected_list": [
-          101.0,
-          -1.0,
-          -1.0,
-          101.0,
-          101.0,
-          -1.0,
-          -1.0,
-          -1.0,
-          101.0,
-          101.0,
-          101.0,
-          -1.0,
-          101.0,
-          101.0,
-          101.0,
-          101.0,
-          -1.0,
-          101.0,
-          101.0,
-          101.0
-        ],
-        "unexpected_count": 78,
-        "unexpected_percent": 0.05233494363929146,
-        "unexpected_percent_nonmissing": 0.05233494363929146,
-        "unexpected_percent_total": 0.05233494363929146
       },
       "success": true
     }
   ],
   "statistics": {
-    "evaluated_expectations": 8,
+    "evaluated_expectations": 9,
     "success_percent": 100.0,
-    "successful_expectations": 8,
+    "successful_expectations": 9,
     "unsuccessful_expectations": 0
   },
   "success": true,
-  "suite_name": "raw_weather_batch",
+  "suite_name": "raw_demand_batch",
   "suite_parameters": {}
 }

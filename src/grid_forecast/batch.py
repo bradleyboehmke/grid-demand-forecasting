@@ -5,19 +5,27 @@
 Run at the issue time, 13:00 US Eastern, each day. `today` is that day's date in US
 Eastern time (by default, now), and the target day is the day after. One run:
 
+0. Validates the data it loaded with raw validation, as the training pipeline does
+   (grid_forecast.validation, config/validation.yaml), and writes Data Docs. A failed
+   batch rule, such as a day of demand fetched twice, stops the run: nothing is forecast
+   or scored, and the command exits with an error. Demand hours that break a row rule are
+   dropped from the features, so a bad hour never feeds a lag the model reads.
 1. Scores every logged forecast whose target day is over (before today) and has no
    actuals yet, against the demand reported by now. A forecast is scored once: later
-   revisions of the same hour don't rescore it.
+   revisions of the same hour don't rescore it. Actuals are scored as reported, row rules
+   or not, and the naive forecast is logged from demand as reported: a filtered yardstick
+   would hide a data problem from monitoring.
 2. Forecasts every target hour of the target day with the registry's champion, and adds
    it to the prediction log. A target day is forecast once; a second run leaves it alone.
-3. Writes Evidently's drift and performance reports (grid_forecast.monitor).
+3. Writes Evidently's drift and performance reports (grid_forecast.monitor). Drift warns;
+   it never stops a run.
 
 The prediction log keeps the model forecast and the served forecast. They are the same
 until a review overrides one with the operator forecast, and both are scored. It also
 keeps the naive forecast and, once scored, the actuals and the operator forecast.
 
 Everything is written in the pipeline's state folder (the repository, or the folder
-GRID_FORECAST_STATE names): predictions/prediction_log.parquet and reports/. For a day
+GRID_FORECAST_STATE names): predictions/prediction_log.parquet, reports/ and gx/. For a day
 after the snapshot, run `python -m grid_forecast.refresh` first and pass --live.
 
 --since replays the job for each day from that date through --today, as backfill does:
@@ -35,7 +43,7 @@ from zoneinfo import ZoneInfo
 import lightgbm as lgb
 import pandas as pd
 
-from grid_forecast import data, features, model, monitor, pipeline, registry
+from grid_forecast import data, features, model, monitor, pipeline, registry, validation
 
 LOG_FILE = Path("predictions") / "prediction_log.parquet"
 REPORTS_DIR = Path("reports")
@@ -80,9 +88,10 @@ def score(log: pd.DataFrame, demand: pd.DataFrame, today: date) -> pd.DataFrame:
 
 
 def forecast(booster: lgb.Booster, version: str, today: date, demand: pd.DataFrame,
-             weather: pd.DataFrame) -> pd.DataFrame:
-    """Prediction-log rows for the target day after today, not yet scored."""
-    out = model.forecast(booster, today + timedelta(days=1), demand, weather)
+             weather: pd.DataFrame, reported: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Prediction-log rows for the target day after today, not yet scored. reported, if given,
+    is demand before raw validation, for the naive forecast (model.forecast)."""
+    out = model.forecast(booster, today + timedelta(days=1), demand, weather, reported)
     out.insert(len(features.KEYS), "issued_on", today)
     out.insert(len(features.KEYS) + 1, "model_version", version)
     out["served_forecast"] = out["model_forecast"]  # until a review overrides it
@@ -98,36 +107,57 @@ class Day:
     forecast: pd.DataFrame          # this target day's rows of the prediction log
     already_forecast: bool          # the target day was in the log already, so it was left alone
     scored: int                     # hours scored by this run
+    dropped: pd.DataFrame           # demand hours each row rule kept out of the features, by operator
+    data_docs: Path                 # raw validation's results
     reports: dict[str, Path] = field(default_factory=dict)
 
 
-def _run(today: date, champion: tuple[lgb.Booster, str], demand: pd.DataFrame, weather: pd.DataFrame,
-         state: Path, reports: bool) -> Day:
+@dataclass
+class Inputs:
+    """What one run reads: demand as reported, for the yardsticks (actuals and the naive
+    forecast), and the raw validation of it, whose kept rows build features."""
+
+    demand: pd.DataFrame
+    weather: pd.DataFrame
+    raw: validation.RawResult
+    data_docs: Path
+
+
+def validated(state: Path, live: bool, loaded: tuple[pd.DataFrame, pd.DataFrame] | None) -> Inputs:
+    """Load (unless loaded is given) and run raw validation. Raises ValidationFailed on a batch rule."""
+    demand, weather = loaded or data.load(live=live)
+    validator = validation.Validator(state)
+    return Inputs(demand, weather, validation.raw(demand, weather, validator), validator.data_docs)
+
+
+def _run(today: date, champion: tuple[lgb.Booster, str], inputs: Inputs, state: Path, reports: bool) -> Day:
     booster, version = champion
     target_day = today + timedelta(days=1)
+    kept = inputs.raw.kept
     log = read_log(state)
     unscored = int(log["actual"].isna().sum())
-    log = score(log, demand, today)
+    log = score(log, inputs.demand, today)
     scored = unscored - int(log["actual"].isna().sum())
     already = bool((log["target_day"] == target_day).any())
     if not already:
-        new = forecast(booster, version, today, demand, weather)
+        new = forecast(booster, version, today, kept, inputs.weather, reported=inputs.demand)
         log = new if log.empty else pd.concat([log, new], ignore_index=True)
     write_log(log, state)
     day = Day(today, target_day, version, log.loc[log["target_day"] == target_day].reset_index(drop=True),
-              already, scored)
+              already, scored, inputs.raw.dropped, inputs.data_docs)
     if reports:
-        day.reports = monitor.write_reports(log, demand, weather, today, state / REPORTS_DIR)
+        day.reports = monitor.write_reports(log, kept, inputs.weather, today, state / REPORTS_DIR)
     return day
 
 
 def daily(today: date | None = None, state: Path | None = None, live: bool = False,
           loaded: tuple[pd.DataFrame, pd.DataFrame] | None = None, reports: bool = True) -> Day:
-    """One day's run. loaded is (demand, weather) from data.load, if it's already in memory."""
+    """One day's run. loaded is (demand, weather) from data.load, if it's already in memory.
+
+    Raises ValidationFailed, before anything is written to the log, if a batch rule fails."""
     state = state or pipeline.state_dir()
     champion = registry.require_champion(state)
-    demand, weather = loaded or data.load(live=live)
-    return _run(today or issue_date(), champion, demand, weather, state, reports)
+    return _run(today or issue_date(), champion, validated(state, live, loaded), state, reports)
 
 
 def backfill(first: date, last: date, state: Path | None = None, live: bool = False,
@@ -137,12 +167,13 @@ def backfill(first: date, last: date, state: Path | None = None, live: bool = Fa
 
     Forecasts use only what was available at each day's issue time, so this replays the
     job on the snapshot: the way to see monitoring work without waiting for real days.
+    The data is validated once, for all the days.
     """
     state = state or pipeline.state_dir()
     champion = registry.require_champion(state)
-    demand, weather = loaded or data.load(live=live)
+    inputs = validated(state, live, loaded)
     days = pd.date_range(first, last).date
-    return [_run(d, champion, demand, weather, state, reports=reports and d == last) for d in days]
+    return [_run(d, champion, inputs, state, reports=reports and d == last) for d in days]
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -160,6 +191,8 @@ def main(argv: list[str] | None = None) -> None:
             days = backfill(args.since, args.today or issue_date(), live=args.live, reports=not args.no_reports)
         else:
             days = [daily(args.today, live=args.live, reports=not args.no_reports)]
+    except validation.ValidationFailed as e:
+        parser.exit(1, f"{e}\nNothing was forecast or scored. Data Docs: {validation.data_docs(pipeline.state_dir())}\n")
     except (RuntimeError, ValueError) as e:
         parser.exit(1, f"{e}\n")
     if not days:
@@ -167,6 +200,10 @@ def main(argv: list[str] | None = None) -> None:
     day = days[-1]
     if len(days) > 1:
         print(f"Replayed the job for {len(days)} days, {days[0].today} to {day.today}.")
+    dropped = day.dropped.loc[day.dropped["dropped"] > 0, "dropped"]
+    print(f"Raw validation passed. Demand hours kept out of the features by a row rule: {int(dropped.sum())}"
+          + (f" ({', '.join(f'{op} {n}' for op, n in dropped.items())})" if len(dropped) else "")
+          + f". Data Docs: {day.data_docs}")
     print(f"Scored {sum(d.scored for d in days)} hours of earlier forecasts.")
     note = " (already forecast; left as it was)" if day.already_forecast else ""
     print(f"Model forecast (MW) by champion version {day.model_version} for target day {day.target_day}{note}, "

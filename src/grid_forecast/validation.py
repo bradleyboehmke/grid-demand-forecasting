@@ -1,12 +1,16 @@
-"""Check the data before it trains a model, with Great Expectations: raw data, then features.
+"""Check the data with Great Expectations: raw data, then features.
+
+Raw validation runs wherever data is used: before the training pipeline trains, before
+the daily batch job forecasts, and when the API starts.
 
 Raw validation has two kinds of rules, both set in config/validation.yaml:
 
 - Row rules decide about one operator's hour. A row that breaks one is dropped, so it
-  never trains a model or feeds a lag. The rules run twice, as Great Expectations checks
-  (so Data Docs report how many rows each caught) and as a filter, from the same config.
-- Batch rules decide about a whole table. If one fails, validation raises
-  ValidationFailed and the pipeline stops before training.
+  never trains a model or feeds a lag. (The daily job still scores forecasts against
+  demand as reported.) The rules run twice, as Great Expectations checks (so Data Docs
+  report how many rows each caught) and as a filter, from the same config.
+- Batch rules decide about a whole table: the schema. If one fails, validation raises
+  ValidationFailed, and the training pipeline, the daily job or the API stops.
 
 Feature validation has batch rules only. Every run writes its results to Data Docs, a
 static website under gx/uncommitted/data_docs/.
@@ -77,6 +81,13 @@ def row_failures(hourly: pd.DataFrame, r: Rules) -> pd.DataFrame:
         mine = (op == name) & ratio.notna()
         out.loc[mine, "demand_off_operator_forecast"] = ~ratio[mine].between(lo, hi)
     return out
+
+
+def passing(hourly: pd.DataFrame, r: Rules | None = None) -> pd.DataFrame:
+    """The demand rows that pass every row rule, as raw validation keeps them, without
+    running Great Expectations: for a fixed reference built from the snapshot."""
+    failures = row_failures(hourly, r or rules())
+    return hourly.loc[~failures.any(axis=1)].reset_index(drop=True)
 
 
 def dropped_counts(hourly: pd.DataFrame, failures: pd.DataFrame) -> pd.DataFrame:

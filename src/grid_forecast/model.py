@@ -51,8 +51,12 @@ def load(path: Path) -> lgb.Booster:
     return lgb.Booster(model_file=path)
 
 
-def forecast(booster: lgb.Booster, day: date, demand: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
+def forecast(booster: lgb.Booster, day: date, demand: pd.DataFrame, weather: pd.DataFrame,
+             reported: pd.DataFrame | None = None) -> pd.DataFrame:
     """The model forecast for every target hour of one target day, with the naive forecast beside it.
+
+    The features come from demand. The naive forecast comes from reported, demand as reported
+    before raw validation, if given: a yardstick, like actuals, isn't filtered.
 
     Raises ValueError if the weather forecast or recent demand the features need is missing,
     rather than forecasting from gaps.
@@ -69,5 +73,6 @@ def forecast(booster: lgb.Booster, day: date, demand: pd.DataFrame, weather: pd.
     out = rows[features.KEYS].copy()
     out["operator"] = out["operator"].astype(str)
     out["model_forecast"] = predict(booster, rows)
-    out["naive_forecast"] = rows[features.NAIVE].to_numpy()
+    naive = rows[features.NAIVE] if reported is None else features.naive(out, reported)
+    out["naive_forecast"] = naive.to_numpy()
     return out

@@ -18,7 +18,7 @@ from evidently import DataDefinition, Dataset, Regression, Report
 from evidently.core.report import Snapshot
 from evidently.presets import DataDriftPreset, RegressionPreset
 
-from grid_forecast import config, data, evaluate, features, model, snapshot
+from grid_forecast import config, data, evaluate, features, model, snapshot, validation
 
 SETTINGS_FILE = config.CONFIG_DIR / "monitoring.yaml"
 FORECASTS = {"model forecast": "model_forecast", "served forecast": "served_forecast",
@@ -85,8 +85,10 @@ def drift_reference() -> pd.DataFrame:
 
     Built from the committed snapshot, not from the data a run passes in, so it stays fixed:
     a bad batch, or a refresh, changes what is compared with it, never the reference itself.
+    Only demand that passed raw validation's row rules, as the holdout was in training.
     """
     demand, weather = data.load()
+    demand = validation.passing(demand)
     first_held = snapshot.END - timedelta(days=model.settings()["holdout_days"] - 1)
     held = demand.loc[demand["target_day"].between(first_held, snapshot.END), features.KEYS]
     return features.build(held.reset_index(drop=True), demand, weather)[DRIFT_COLUMNS]

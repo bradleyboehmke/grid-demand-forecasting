@@ -20,14 +20,14 @@ Level 2 is still being built ([#1](https://github.com/bradleyboehmke/grid-demand
 uv run uvicorn grid_forecast.api:app --port 8000
 ```
 
-A request names an operator, a target day and a target hour, and nothing else. The API refuses anything more with a 422 (invalid request) error. It builds the features itself from the snapshot plus `data/live/`, with the same code as training and the daily batch job:
+A request names an operator, a target day and a target hour, and nothing else. The API refuses anything more with a 422 (invalid request) error. It builds the features itself from the snapshot plus `data/live/`, with the same code as training and the daily batch job, after the same raw validation:
 
 ```bash
 curl -X POST localhost:8000/forecast -H 'content-type: application/json' \
   -d '{"operator": "ERCOT", "target_day": "2026-11-30", "hour": 18}'
 ```
 
-The response holds the model forecast and the naive forecast in MW, the end of the hour in UTC, and the champion's version. Hour 25 exists only on the day daylight saving time ends. If a target day's weather forecast or recent demand isn't on hand, you get a 404 that tells you to run the refresh. The service loads the champion when it starts, from the same state folder as the pipeline, so run the training pipeline first. It keeps that champion and its data until it restarts, so restart it after a promotion or a refresh. Its answers don't go in the prediction log, because the daily job's forecast is the one the system stands behind. `GET /health` returns the champion's version.
+The response holds the model forecast and the naive forecast in MW, the end of the hour in UTC, and the champion's version. Hour 25 exists only on the day daylight saving time ends. If a target day's weather forecast or recent demand isn't on hand, you get a 404 that tells you to run the refresh. The service loads the champion and the data when it starts, from the same state folder as the pipeline, so run the training pipeline first. It validates the data then, and won't start if a batch rule fails. It keeps that champion and its data until it restarts, so restart it after a promotion or a refresh. Its answers don't go in the prediction log, because the daily job's forecast is the one the system stands behind. `GET /health` returns the champion's version.
 
 In a notebook, `fastapi.testclient.TestClient(api.app)` calls the API with no server.
 
