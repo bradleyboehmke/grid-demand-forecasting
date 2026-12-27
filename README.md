@@ -4,7 +4,7 @@
 
 Each day at the issue time, this system forecasts every target hour of the next target day's electricity demand for six U.S. grid operators. Once the actuals arrive, it scores each forecast against them and against the operator forecast. It's the reference system for the [Designing ML Systems path](https://github.com/bradleyboehmke/ds-ai-field-guide) and BANA 7075. Terms like *operator*, *issue time* and *champion* are defined in [`GLOSSARY.md`](GLOSSARY.md). The full documentation is at [bradleyboehmke.github.io/grid-demand-forecasting](https://bradleyboehmke.github.io/grid-demand-forecasting/).
 
-> **Status: level 1.** Level 0 is tagged `level-0-manual` and level 1 `level-1-pipeline`. Level 2 is under way: tests, CI, the API and its container, the monitoring and review app, and approved promotion are in ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)).
+> **Status: level 2.** Level 0 is tagged `level-0-manual`, level 1 `level-1-pipeline` and level 2 `level-2-ci-cd`.
 
 The system was built in the order of Google's [MLOps maturity levels](https://cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning), which sort ML systems by how much of the work runs without a person. Each level takes more of that work away:
 
@@ -27,7 +27,7 @@ Tagged `level-1-pipeline`. One command validates the data, trains a candidate, s
 
 ## Level 2: tests, CI, a container and an API
 
-Level 2 is being built on `main` ([#1](https://github.com/bradleyboehmke/grid-demand-forecasting/issues/1)). CI runs the tests on every change, an API in a container forecasts on request, and an app shows monitoring and a review queue. Retraining still makes candidates, but a person approves each promotion. Read [Level 2 in full](https://bradleyboehmke.github.io/grid-demand-forecasting/levels/level-2/).
+Tagged `level-2-ci-cd`. CI runs the tests on every change, an API in a container forecasts on request, and an app shows monitoring and a review queue. Retraining still makes candidates, but a person approves each promotion. Read [Level 2 in full](https://bradleyboehmke.github.io/grid-demand-forecasting/levels/level-2/).
 
 ## Get started
 
