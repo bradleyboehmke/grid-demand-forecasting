@@ -191,7 +191,9 @@ The champion leaves the registry two ways. The daily batch job makes the forecas
 ```mermaid
 flowchart LR
     subgraph actions["GitHub Actions, daily at 18:00 UTC"]
-        refresh["refresh.py"] --> batch["batch.py<br/>forecast every target hour<br/>of tomorrow, once"]
+        refresh["refresh.py"] --> check{"Raw validation<br/>Great Expectations"}
+        check -- "passed" --> batch["batch.py<br/>forecast every target hour<br/>of tomorrow, once"]
+        check -- "batch rule broken" --> failed(["Run fails:<br/>nothing forecast or scored"])
     end
     reg[("Registry<br/>champion")] --> batch
     batch --> log[("Prediction log<br/>model, served and naive forecasts,<br/>champion version, issue date")]
@@ -201,6 +203,7 @@ flowchart LR
         api["FastAPI<br/>POST /forecast, GET /health"]
     end
     state[("State folder<br/>mounted at /state")] --> api
+    api -- "batch rule broken at startup" --> nostart(["Won't start"])
     client(["Client"]) -- "operator, target_day, hour" --> api
     api -- "model and naive forecast in MW,<br/>hour end in UTC, champion version" --> client
     api -- "extra fields" --> e422(["422"])
@@ -209,7 +212,7 @@ flowchart LR
     scenario>"Scenario: api-schema-mismatch<br/>a client posts the model's features"] -.-> e422
 ```
 
-The API's answers aren't logged, and it keeps the champion it loaded until it restarts. The batch job and the API both build features with [`features.py`](../src/grid_forecast/features.py), as training does.
+The API's answers aren't logged, and it keeps the champion it loaded until it restarts. The batch job and the API both run raw validation first, as training does: the batch job on every run, the API when it starts. A broken batch rule stops them, and demand hours that break a row rule never reach their features. Both then build features with [`features.py`](../src/grid_forecast/features.py), as training does.
 
 ## Stage 5: Monitoring
 
@@ -234,7 +237,7 @@ flowchart TB
     s2>"Scenario: cold-snap<br/>errors double for ERCOT and PJM"] -.-> perf
 ```
 
-Monitoring scores raw actuals, without raw validation, so SRP's scores look worse here than on the holdout. The window is in [`config/monitoring.yaml`](../config/monitoring.yaml).
+Monitoring scores raw actuals, without raw validation, so SRP's scores look worse here than on the holdout. Only the model's inputs are validated; the actuals and the logged naive forecast are as reported, because a filtered yardstick would hide a data problem. Drift never stops a run; a person reads the report. The window is in [`config/monitoring.yaml`](../config/monitoring.yaml).
 
 ## Stage 6: Testing
 

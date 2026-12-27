@@ -1,22 +1,22 @@
 {
   "data": {
     "asset": {
-      "id": "f8aeb520-7548-4aef-9532-31da8993dd1b",
+      "id": "559094a9-c49b-48c5-bff2-23ea1532f8ec",
       "name": "demand_rows"
     },
     "batch_definition": {
-      "id": "f40ef475-538a-4812-acbd-9a2ca710176f",
+      "id": "5fbee792-e524-4f7d-bd30-72d8238f939d",
       "name": "whole"
     },
     "datasource": {
-      "id": "35618529-bf07-4178-bd42-d401cb96e0b2",
+      "id": "06061a90-f3b3-45d8-9ffa-3c2e45c45276",
       "name": "pipeline"
     }
   },
-  "id": "fd9ce163-7081-42f4-ae0f-6649445670b1",
+  "id": "51b6c5ee-45ff-4f2e-a598-c9323772d542",
   "name": "raw_demand_rows",
   "suite": {
-    "id": "e5a06753-6d96-4339-bea7-9e71751c84bf",
+    "id": "d8a41274-9c96-4b07-bbc7-cdebb626becb",
     "name": "raw_demand_rows"
   }
 }

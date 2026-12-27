@@ -36,44 +36,36 @@ data_docs_sites:
     site_index_builder:
       class_name: DefaultSiteIndexBuilder
 analytics_enabled:
-data_context_id: 1b60c64a-9908-46f3-b4c8-543184d17c72
+data_context_id: 27d10fa8-7216-449c-a3fe-b7834d4cd1a4
 progress_bars:
   globally: false
   metric_calculations: false
 fluent_datasources:
   pipeline:
     type: pandas
-    id: 35618529-bf07-4178-bd42-d401cb96e0b2
+    id: 06061a90-f3b3-45d8-9ffa-3c2e45c45276
     assets:
       demand:
         type: dataframe
-        id: 3518dd64-fa00-4718-8957-0b3cb4f27a1f
+        id: c0757129-227a-4e51-8511-3164bccce951
         batch_metadata: {}
         batch_definitions:
           whole:
-            id: c9de122a-5c15-4a47-91c3-1e6d15695fec
+            id: 00c98725-c257-461a-bc2a-39da7243838a
             partitioner:
       weather:
         type: dataframe
-        id: 783a49cf-b69a-48c3-bc1f-f52211444378
+        id: 72449dbd-ca21-4fb1-bedb-2c370b34a3a3
         batch_metadata: {}
         batch_definitions:
           whole:
-            id: 8fe7cd56-cabd-4d8c-9352-1fa7f464dadc
+            id: 2bdb8654-1053-4395-86b3-56a577b79f85
             partitioner:
       demand_rows:
         type: dataframe
-        id: f8aeb520-7548-4aef-9532-31da8993dd1b
+        id: 559094a9-c49b-48c5-bff2-23ea1532f8ec
         batch_metadata: {}
         batch_definitions:
           whole:
-            id: f40ef475-538a-4812-acbd-9a2ca710176f
-            partitioner:
-      features:
-        type: dataframe
-        id: 1335b199-c4bd-40a5-81d8-94d78f60f899
-        batch_metadata: {}
-        batch_definitions:
-          whole:
-            id: 1f1f9d58-9df3-4447-9174-a67766854d20
+            id: 5fbee792-e524-4f7d-bd30-72d8238f939d
             partitioner:

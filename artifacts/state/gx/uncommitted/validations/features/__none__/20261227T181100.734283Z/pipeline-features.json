@@ -10,7 +10,7 @@
       "datasource_name": "pipeline"
     },
     "batch_markers": {
-      "ge_load_time": "20261222T003150.902395Z",
+      "ge_load_time": "20261227T181100.739346Z",
       "pandas_data_fingerprint": "7e32eab93cbc2fadcdc398c8f79823a1"
     },
     "batch_parameters": {
@@ -19,14 +19,14 @@
     "batch_spec": {
       "batch_data": "PandasDataFrame"
     },
-    "checkpoint_id": "322a7df4-2b29-4396-93ce-5ab98ed80629",
+    "checkpoint_id": "127cba7a-045c-4c38-9c05-f1f65ca75694",
     "great_expectations_version": "1.25.0",
     "run_id": {
       "run_name": null,
-      "run_time": "2026-12-21T19:31:50.897832-05:00"
+      "run_time": "2026-12-27T13:11:00.734283-05:00"
     },
-    "validation_id": "225b2d94-7d3e-4ea8-b41d-6445fa6a1196",
-    "validation_time": "2026-12-22T00:31:50.897832+00:00"
+    "validation_id": "bdcc3917-0726-45f6-904c-ae53d306e2a7",
+    "validation_time": "2026-12-27T18:11:00.734283+00:00"
   },
   "results": [
     {
@@ -36,7 +36,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "25280cb1-c498-4474-9f33-2f9a03e9fc36",
+        "id": "8f80934e-6778-486f-a3d4-e033934d2133",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column_list": [
@@ -96,7 +96,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "9b9952b9-0190-4a92-8660-38469e33ad7e",
+        "id": "bf82f1d4-5fa3-4d0f-a783-373da39cb277",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column_list": [
@@ -130,7 +130,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "c4d8b6d1-cee9-4eda-8ac5-8547cf696ad4",
+        "id": "49a74596-9049-4242-ad7d-b7c55e1cb15d",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "time_utc",
@@ -153,7 +153,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "97c2f8ff-26d8-452d-9fbc-e839fdec5f45",
+        "id": "bc2b2060-2303-4de7-9b8c-d0487720fb24",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "demand"
@@ -180,7 +180,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "020036d1-fd51-4713-a1a5-33e5e69699d3",
+        "id": "52ebec8c-7a52-4911-bcab-6e8efbbaeaae",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "demand",
@@ -213,7 +213,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "70f468b5-77e8-4447-b3da-4b9ef04e0a6f",
+        "id": "eb75b51f-494c-4032-a919-c23cebe680ca",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "temperature_2m"
@@ -240,7 +240,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "f6c66f0d-a7bf-4fa7-985a-40ddf142fc34",
+        "id": "d9e10177-9f31-4fce-ac67-d0bcb903993a",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "relative_humidity_2m"
@@ -267,7 +267,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "32f4d356-2e2f-4282-b9ec-b070f62fe229",
+        "id": "1da032d4-639c-4a9b-8296-91da955e06bb",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "cloud_cover"
@@ -294,7 +294,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "f0ba1fec-9e08-4136-a8e7-73ed40c60552",
+        "id": "59becff5-9d43-4fd7-8702-0ac23ff59b21",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "day_of_week"
@@ -321,7 +321,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "2a4928d7-e501-48a3-a9b1-a156c17d55e0",
+        "id": "c17bbd6a-a6ac-41fd-a306-6ce69002b0b6",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "day_of_year"
@@ -348,7 +348,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "709f1bfc-03c2-496a-8398-d48680fb42be",
+        "id": "1dc55273-dd40-4a62-a057-9c7b656ca9d0",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "holiday"
@@ -375,7 +375,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "eddb219b-805d-4481-a4cb-fcf0a7ebd192",
+        "id": "fcefc27e-cd79-4b2f-a47b-e4dd1ce950f2",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "demand_48h_before",
@@ -408,7 +408,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "150a226b-7939-4189-83f6-d7517fdd49d6",
+        "id": "93d4ef62-0867-49f7-8130-4b520dd8354d",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "demand_72h_before",
@@ -441,7 +441,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "eeb508d6-01fb-4a5e-8741-91d4891c2496",
+        "id": "76827fdf-99ce-499c-89bf-74cd7060eb37",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "demand_same_hour_last_week",
@@ -474,7 +474,7 @@
         "raised_exception": false
       },
       "expectation_config": {
-        "id": "00159ea5-b68d-4e7b-97da-e8b207875b98",
+        "id": "5dafae5b-3e29-4fe5-85b1-5a7b1694c4c1",
         "kwargs": {
           "batch_id": "pipeline-features",
           "column": "mean_demand_week_to_48h_before",

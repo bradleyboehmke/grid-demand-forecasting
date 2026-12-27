@@ -3,10 +3,11 @@
 from datetime import date
 
 import mlflow
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from grid_forecast import api, batch, data, model, registry
+from grid_forecast import api, batch, data, model, registry, validation
 
 
 @pytest.fixture(scope="module")
@@ -93,3 +94,38 @@ def test_the_service_needs_a_champion(tmp_path, snapshot_data):
 def test_the_docs_list_the_forecast_endpoint(client):
     assert client.get("/docs").status_code == 200
     assert "/forecast" in client.get("/openapi.json").json()["paths"]
+
+
+def test_a_bad_hour_of_demand_doesnt_change_the_forecast(state, snapshot_data):
+    demand, weather = snapshot_data
+    lag = (demand["operator"] == "ERCOT") & (demand["time_utc"] == pd.Timestamp("2026-11-29 00:00", tz="UTC"))
+    assert lag.sum() == 1  # 48 hours before ERCOT's hour 18 on 2026-11-30
+    request = {"operator": "ERCOT", "target_day": "2026-11-30", "hour": 18}
+    answers = {}
+    for name, loaded in {"bad": (demand.assign(demand=demand["demand"].mask(lag, demand["demand"] * 10)), weather),
+                         "dropped": (demand.loc[~lag], weather)}.items():
+        with TestClient(api.create_app(state=state, loaded=loaded)) as client:
+            answers[name] = client.post("/forecast", json=request).json()
+    assert answers["bad"] == answers["dropped"]
+
+
+def test_the_service_wont_start_on_data_that_fails_a_batch_rule(state, snapshot_data):
+    demand, weather = snapshot_data
+    twice = pd.concat([demand, demand.loc[demand["target_day"] == date(2026, 11, 28)]], ignore_index=True)
+    with pytest.raises(validation.ValidationFailed):
+        with TestClient(api.create_app(state=state, loaded=(twice, weather))):
+            pass
+
+
+def test_the_naive_forecast_comes_from_demand_as_reported(state, snapshot_data):
+    demand, weather = snapshot_data
+    week_before = (demand["operator"] == "ERCOT") & (demand["time_utc"] == pd.Timestamp("2026-11-24 00:00", tz="UTC"))
+    spiked = demand.assign(demand=demand["demand"].mask(week_before, demand["demand"] * 10))
+    request = {"operator": "ERCOT", "target_day": "2026-11-30", "hour": 18}
+    answers = {}
+    for name, loaded in {"spiked": (spiked, weather), "dropped": (demand.loc[~week_before], weather)}.items():
+        with TestClient(api.create_app(state=state, loaded=loaded)) as client:
+            answers[name] = client.post("/forecast", json=request).json()
+    assert answers["spiked"]["model_forecast"] == answers["dropped"]["model_forecast"]
+    assert answers["spiked"]["naive_forecast"] == spiked.loc[week_before, "demand"].item()
+    assert answers["dropped"]["naive_forecast"] is None
