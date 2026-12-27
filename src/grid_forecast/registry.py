@@ -15,6 +15,7 @@ client is connected to instead, wherever that is now.
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -37,6 +38,17 @@ def connect(state_dir: Path) -> MlflowClient:
         mlflow.create_experiment(EXPERIMENT, artifact_location=(state_dir / "mlartifacts").as_uri())
     mlflow.set_experiment(EXPERIMENT)
     return MlflowClient()
+
+
+def last_registered(state_dir: Path) -> datetime | None:
+    """When the newest version was registered (each pipeline run registers one), in UTC; None if
+    there's no registry or no version yet. Looking doesn't make a registry where there's none."""
+    if not (state_dir / "mlflow.db").exists():
+        return None
+    found = connect(state_dir).search_model_versions(f"name='{MODEL_NAME}'")
+    if not found:
+        return None
+    return datetime.fromtimestamp(max(v.creation_timestamp for v in found) / 1000, timezone.utc)
 
 
 def champion_version(client: MlflowClient) -> str | None:

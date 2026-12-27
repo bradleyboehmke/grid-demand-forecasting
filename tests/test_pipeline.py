@@ -1,5 +1,7 @@
 """The level-1 pipeline, end to end on the snapshot, run twice against one registry."""
 
+from datetime import date, timedelta
+
 import mlflow
 import pandas as pd
 import pytest
@@ -86,3 +88,29 @@ def test_scheduled_retraining_leaves_a_candidate_that_passes_the_gate_for_a_pers
     assert registry.champion_version(client) == first.version
     promote.approve(state, better.version, approver="Brad")
     assert registry.champion_version(client) == better.version
+
+
+# Whether the schedule retrains: weekly, from the registry rather than the clock, so a Monday run
+# that starts late (after midnight UTC) or fails is caught up by the next daily run (#42).
+
+def test_retraining_is_due_when_there_is_no_registry(tmp_path):
+    due, reason = pipeline.retrain_due(tmp_path, date(2026, 12, 22))
+    assert due and "no registry" in reason
+    assert not (tmp_path / "mlflow.db").exists()  # looking doesn't make one
+
+
+def test_retraining_is_due_from_the_first_monday_after_the_last_pipeline_run(retrained):
+    ran = registry.last_registered(retrained).date()
+    monday = ran - timedelta(days=ran.weekday())
+    assert not pipeline.retrain_due(retrained, ran)[0]
+    assert not pipeline.retrain_due(retrained, monday + timedelta(days=6))[0]  # the Sunday after
+    due, reason = pipeline.retrain_due(retrained, monday + timedelta(days=7))
+    assert due and str(ran) in reason
+    assert pipeline.retrain_due(retrained, monday + timedelta(days=8))[0]  # Monday's run started on Tuesday
+
+
+def test_if_due_skips_the_run_when_retraining_isnt_due(retrained, monkeypatch, capsys):
+    monkeypatch.setenv("GRID_FORECAST_STATE", str(retrained))
+    monkeypatch.setattr(pipeline, "run", lambda **_: pytest.fail("ran although retraining wasn't due"))
+    pipeline.main(["--if-due"])
+    assert "Not due" in capsys.readouterr().out

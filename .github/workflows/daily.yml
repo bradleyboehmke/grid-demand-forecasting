@@ -1,7 +1,8 @@
 name: Daily forecast
 
-# The schedule. Each day at the issue time it refreshes the data, retrains on Mondays
-# (and whenever there's no registry yet), runs the daily batch job, and commits what
+# The schedule. Each day at the issue time it refreshes the data, retrains once a week
+# (when no pipeline run has registered a version since the latest Monday, UTC, or there's
+# no registry yet), runs the daily batch job, and commits what
 # changed to the orphan `live` branch. From level 2, retraining only produces a candidate:
 # one that passes the promotion gate waits for a person to approve it with the promote
 # workflow (promote.yml). Only the very first champion is made without approval.
@@ -27,6 +28,11 @@ on:
   schedule:
     - cron: "0 18 * * *"  # 18:00 UTC: 13:00 US Eastern in winter, 14:00 in summer
   workflow_dispatch:
+    inputs:
+      retrain:
+        description: "Retrain now, even if this week's retrain already ran"
+        type: boolean
+        default: false
 
 permissions:
   contents: write  # to push the live branch
@@ -68,17 +74,21 @@ jobs:
       - name: Refresh demand and the weather forecast
         run: uv run python -m grid_forecast.refresh
 
-      - name: Retrain on Mondays, or if there is no registry yet
+      # Due is decided from the registry, not the weekday: GitHub can start Monday's run after
+      # midnight UTC, and a failed Monday run would skip the week (#42). The next run catches up.
+      - name: Retrain once a week, or if there is no registry yet
         shell: bash  # with pipefail, so a failed run still fails the step through tee
+        env:
+          RETRAIN: ${{ inputs.retrain }}  # empty on the schedule
         run: |
-          if [ ! -f live/mlflow.db ] || [ "$(date -u +%u)" = 1 ]; then
-            { echo '### Retraining'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo '### Retraining'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$RETRAIN" = true ]; then
             uv run python -m grid_forecast.pipeline --live --await-approval | tee -a "$GITHUB_STEP_SUMMARY"
-            { echo '```'; echo 'To approve a candidate awaiting approval: Actions > Promote a candidate > Run workflow.'; } \
-              >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "Not Monday, and the registry exists: keeping the champion."
+            uv run python -m grid_forecast.pipeline --live --await-approval --if-due | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+          { echo '```'; echo 'To approve a candidate awaiting approval: Actions > Promote a candidate > Run workflow.'; } \
+            >> "$GITHUB_STEP_SUMMARY"
 
       - name: Forecast tomorrow, score yesterday, write the reports
         run: uv run python -m grid_forecast.batch --live

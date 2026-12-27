@@ -71,7 +71,7 @@ flowchart LR
 
 | Part | Runs | When |
 |---|---|---|
-| Refresh, training pipeline, daily batch job | GitHub Actions ([`daily.yml`](../.github/workflows/daily.yml)), committing to the `live` branch | Every day at 18:00 UTC; retraining on Mondays |
+| Refresh, training pipeline, daily batch job | GitHub Actions ([`daily.yml`](../.github/workflows/daily.yml)), committing to the `live` branch | Every day at 18:00 UTC; retraining weekly, on the first run since Monday |
 | Approved promotion | GitHub Actions ([`promote.yml`](../.github/workflows/promote.yml)), by hand | When a person approves a candidate |
 | Tests and the container check | GitHub Actions ([`ci.yml`](../.github/workflows/ci.yml)) | Every pull request and push to `main` |
 | Notebooks 1 to 6 | Free Colab, Codespaces or a local checkout | When a student runs them |

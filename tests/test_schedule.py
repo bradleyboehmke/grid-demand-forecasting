@@ -31,3 +31,13 @@ def test_it_keeps_state_in_the_live_branch_and_runs_the_daily_job():
                     "git push origin live"]:
         assert command in script
     assert "push origin main" not in script
+
+
+def test_it_retrains_when_due_by_the_registry_not_the_weekday_or_by_hand():
+    """A Monday run GitHub starts after midnight UTC used to skip the week's retrain (#42)."""
+    job = workflow()["jobs"]["daily"]
+    script = "\n".join(step.get("run", "") for step in job["steps"])
+    assert "grid_forecast.pipeline --live --await-approval --if-due" in script
+    assert "date -u +%u" not in script
+    retrain = workflow()[True]["workflow_dispatch"]["inputs"]["retrain"]
+    assert retrain["type"] == "boolean" and retrain["default"] is False

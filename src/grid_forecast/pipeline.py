@@ -1,6 +1,6 @@
 """Level 1's training pipeline: one command from raw data to a registered, gated model.
 
-    python -m grid_forecast.pipeline [--live]
+    python -m grid_forecast.pipeline [--live] [--await-approval] [--if-due]
 
 ingest -> validate raw -> build features -> validate features -> train -> evaluate -> register
 
@@ -16,6 +16,11 @@ ingest -> validate raw -> build features -> validate features -> train -> evalua
   for a person to approve it with grid_forecast.promote instead; only the first champion,
   when there is none, is made without approval.
 
+The daily schedule runs it with --if-due, which retrains once a week: when no pipeline run
+has registered a version since the latest Monday (UTC), or there's no registry yet. It reads
+that from the registry, not the clock, so a Monday run that starts after midnight UTC or
+fails is caught up by the next daily run.
+
 Pipeline state (mlflow.db, mlartifacts/ and gx/) goes in the repository, or in the
 folder GRID_FORECAST_STATE names.
 """
@@ -25,6 +30,7 @@ from __future__ import annotations
 import argparse
 import os
 from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import mlflow
@@ -130,12 +136,32 @@ def run(live: bool = False, state: Path | None = None, await_approval: bool = Fa
                   checks=checks, data_docs=validator.data_docs)
 
 
+def retrain_due(state: Path, today: date) -> tuple[bool, str]:
+    """Whether the weekly retrain is due on today (UTC): when there's no registry, or no pipeline
+    run since the latest Monday. Returns the decision and why."""
+    last = registry.last_registered(state)
+    if last is None:
+        return True, "There's no registry or no version yet, so the pipeline has never run here."
+    monday = today - timedelta(days=today.weekday())
+    ran = last.date()
+    if ran < monday:
+        return True, f"No pipeline run since Monday {monday}: the last was on {ran}."
+    return False, f"Not due: the last pipeline run was on {ran}, on or after Monday {monday}."
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--live", action="store_true", help="add data/live, fetched by grid_forecast.refresh")
     parser.add_argument("--await-approval", action="store_true",
                         help="leave a candidate that passes the gate for a person to approve (grid_forecast.promote)")
+    parser.add_argument("--if-due", action="store_true",
+                        help="run only if no pipeline run has registered a version since the latest Monday (UTC)")
     args = parser.parse_args(argv)
+    if args.if_due:
+        due, reason = retrain_due(state_dir(), datetime.now(timezone.utc).date())
+        print(reason)
+        if not due:
+            return
     result = run(live=args.live, await_approval=args.await_approval)
     print("Rows dropped by raw validation:")
     print(result.dropped.to_string())
