@@ -1,0 +1,27 @@
+artifact_path: file:///home/runner/work/grid-demand-forecasting/grid-demand-forecasting/live/mlartifacts/models/m-94e124e185614e0797963b05743de849/artifacts
+flavors:
+  lightgbm:
+    code: null
+    data: model.lgb
+    lgb_version: 4.7.0
+    model_class: lightgbm.basic.Booster
+    serialization_format: skops
+    skops_trusted_types:
+    - collections.OrderedDict
+    - lightgbm.sklearn.LGBMClassifier
+    - lightgbm.basic.Booster
+    - lightgbm.sklearn.LGBMRegressor
+  python_function:
+    data: model.lgb
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.lightgbm
+    python_version: 3.13.14
+mlflow_version: 3.18.1
+model_id: m-94e124e185614e0797963b05743de849
+model_size_bytes: 1446971
+model_uuid: m-94e124e185614e0797963b05743de849
+prompts: null
+run_id: 7bef4c993fe8476b9bcc6a38c9348acc
+utc_time_created: '2026-12-28 00:53:58.740364'
